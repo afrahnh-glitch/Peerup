@@ -25,6 +25,7 @@ const PRECACHE_URLS = [
   './learn-content5.js',
   './learn-content1.js',
   './learn-content2.js',
+  './learn-content3.js',
   './learn-art.js',
   './firebase-config.js',
   './manifest.webmanifest',

@@ -1234,3 +1234,9 @@ input{font-family:inherit;}
 .ls-rot .lb-x{color:#ffd166}.ls-tor .lb-x{color:#6ee7b7}.ls-stab .lb-x{color:#f0abfc}
 .ls-rot .ls-ring .fg{stroke:#ffd166}.ls-tor .ls-ring .fg{stroke:#6ee7b7}.ls-stab .ls-ring .fg{stroke:#f0abfc}
 .ls-rot .lb-text,.ls-tor .lb-text,.ls-stab .lb-text{color:#f1ecff}
+
+.lg.ls-imp{background:radial-gradient(120% 90% at 50% 0%,#6b1d2a 0%,#271446 58%,#0b0a22 100%)}
+.lg.ls-rec{background:radial-gradient(120% 90% at 50% 0%,#1d3a8a 0%,#2a1450 58%,#0b0a22 100%)}
+.ls-imp .lb-x{color:#fda4af}.ls-rec .lb-x{color:#93c5fd}
+.ls-imp .ls-ring .fg{stroke:#fda4af}.ls-rec .ls-ring .fg{stroke:#93c5fd}
+.ls-imp .lb-text,.ls-rec .lb-text{color:#f1ecff}
