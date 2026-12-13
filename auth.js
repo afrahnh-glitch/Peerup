@@ -1328,6 +1328,17 @@ function viewStudentHome(){
     </div>
     <div style="padding:0 18px;">
       ${Learn.homeCardHtml()}
+      ${state.challenge && state.challenge.text ? `
+      <div class="challenge-card">
+        <img src="images/rocket.svg" class="challenge-rocket" alt="" aria-hidden="true">
+        <div class="challenge-tag">${icon('flame',15)}<span>تحدي الأسبوع</span></div>
+        <div class="challenge-text">${mmEsc(state.challenge.text)}</div>
+        ${(() => { const cl = state.challenge.lessonId && (state.lessons || []).find(l => l.id === state.challenge.lessonId); return cl ? `<div class="challenge-lesson-chip">${icon('book',13)}<span>${mmEsc(cl.title)}</span></div>` : ''; })()}
+        <button class="btn challenge-btn" data-action="nav-challenge-share">أشارك بالتحدي ←</button>
+        <button class="challenge-answers-link" data-action="nav-challenge-answers">إجابات الطالبات</button>
+      </div>` : ''}
+
+      ${winnerCardHtml()}
       <div class="qa-grid">
         <button class="qa-card" data-action="nav-share">
           <div class="qa-badge" style="background:var(--primary-soft); color:var(--primary);">${icon('lightbulb', 22)}</div>
@@ -1351,28 +1362,8 @@ function viewStudentHome(){
 
       ${weeklyCardsHtml()}
 
-      ${state.challenge && state.challenge.text ? `
-      <div class="challenge-card">
-        <img src="images/rocket.svg" class="challenge-rocket" alt="" aria-hidden="true">
-        <div class="challenge-tag">${icon('flame',15)}<span>تحدي الأسبوع</span></div>
-        <div class="challenge-text">${mmEsc(state.challenge.text)}</div>
-        ${(() => { const cl = state.challenge.lessonId && (state.lessons || []).find(l => l.id === state.challenge.lessonId); return cl ? `<div class="challenge-lesson-chip">${icon('book',13)}<span>${mmEsc(cl.title)}</span></div>` : ''; })()}
-        <button class="btn challenge-btn" data-action="nav-challenge-share">أشارك بالتحدي ←</button>
-        <button class="challenge-answers-link" data-action="nav-challenge-answers">إجابات الطالبات</button>
-      </div>` : ''}
 
-      ${winnerCardHtml()}
-
-      ${lessons.length ? `
-      <div class="section-title">${icon('book',18)}<span>دروس ${subj ? subj.name : ''}</span></div>
-      <div class="lesson-list">
-        ${lessons.map((l, i) => `
-          <button class="lesson-row" data-action="nav-lesson" data-id="${l.id}">
-            <div class="lesson-ic">${i + 1}</div>
-            <div class="lesson-mid"><div class="lesson-title">${mmEsc(l.title)}</div></div>
-            <span class="chev">←</span>
-          </button>`).join('')}
-      </div>` : `
+      ${lessons.length ? '' : `
       <div class="empty-state" style="margin-top:24px;">
         <span class="emoji">${icon('inbox',30)}</span>
         المحتوى لسه ما تهيّأ. اطلبي من معلمتك تسجل دخولها وتضغط زر "تهيئة المحتوى" من لوحتها.
