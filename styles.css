@@ -1168,3 +1168,48 @@ input{font-family:inherit;}
 .mp-bossp{text-align:center}.mp-bossic{width:84px;height:84px;margin:4px auto 10px;border-radius:26px;transform:rotate(45deg);display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#ff5c6c,#ec4899 60%,#7C5CFC);box-shadow:0 14px 28px -12px #ec4899}
 .mp-bossic svg{transform:rotate(-45deg)}.mp-bossp .lr-list{text-align:right}
 @media (prefers-reduced-motion:reduce){.lab-atom *,.lab-resume::after,.mp-node.current::after{animation:none!important}}
+
+/* ===== رسومات كرتونية (Fluent Flat) + أزرار بارزة + حركة مرتدّة ===== */
+:root{--bounce:cubic-bezier(.34,1.56,.64,1)}
+.art{display:block;width:1em;height:1em;flex:none}
+/* أزرار بظل سفلي سميك تنخفض عند الضغط */
+.lr .btn-primary,.mp-go.btn-primary,.lr-cta.btn-primary{background:var(--primary);box-shadow:0 5px 0 #3b25a8;border:0;transition:transform .18s var(--bounce),box-shadow .18s var(--bounce)}
+.lr .btn:not(.btn-primary):not([disabled]){box-shadow:0 4px 0 rgba(120,120,160,.35);transition:transform .18s var(--bounce),box-shadow .18s var(--bounce)}
+.lr .btn[disabled]{box-shadow:0 4px 0 rgba(120,120,160,.25)}
+.lr .btn:hover{transform:none}
+.lr .btn-primary:active,.lr .btn:not([disabled]):active{transform:translateY(4px);box-shadow:0 1px 0 #3b25a8}
+.lr .btn:not(.btn-primary):not([disabled]):active{box-shadow:0 0 0 rgba(0,0,0,0)}
+.lab-resume{box-shadow:0 5px 0 rgba(8,20,60,.55);transition:transform .18s var(--bounce),box-shadow .18s var(--bounce)}
+.lab-resume:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(8,20,60,.55)}
+/* العُقد */
+.mp-node:not(.locked){background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--w2),0 0 0 3px var(--w1)}
+.mp-node.locked{background:#e4e6f1;box-shadow:0 5px 0 #a5a9c4;opacity:1}
+.mp-node .art{width:38px;height:38px}
+.mp-node.locked .art{filter:grayscale(1);opacity:.6;width:30px;height:30px}
+.mp-node.boss{width:76px;height:76px;background:#fff!important;box-shadow:0 6px 0 #c2255c,0 0 0 3px #ec4899}
+.mp-node.boss.done{box-shadow:0 6px 0 #0f9d74,0 0 0 3px #22c55e}
+.mp-node.boss.locked{background:#e4e6f1!important;box-shadow:0 6px 0 #a5a9c4}
+.mp-node.boss .art{width:48px;height:48px;transform:rotate(-45deg)}
+.mp-node.boss.locked .art{width:32px;height:32px}
+.mp-nb{position:absolute;right:-6px;bottom:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--w1);color:#fff;font:800 11px/20px 'El Messiri',sans-serif;font-style:normal;text-align:center;direction:ltr;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.mp-nb svg{vertical-align:-1px}
+.mp-node.locked .mp-nb{background:#9aa0b8}
+.mp-node.current,.mp-node.done{animation:mpPop .55s var(--bounce) both}
+.mp-node.boss.current,.mp-node.boss.done{animation:none}
+@keyframes mpPop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+.mp-st:active .mp-node:not(.boss):not(.locked){transform:scale(.92);transition:transform .15s var(--bounce)}
+/* النجوم */
+.mp-stars svg,.mp-stars .art{fill:initial;width:17px;height:17px}
+.mp-stars i{color:inherit;filter:grayscale(1) opacity(.4)}
+.mp-stars i.on{filter:drop-shadow(0 2px 2px rgba(245,179,1,.45));animation:starPop .5s var(--bounce) both;animation-delay:var(--d,0ms)}
+@keyframes starPop{0%{transform:scale(0) rotate(-40deg)}100%{transform:scale(1) rotate(0)}}
+/* رأس العالم لاصق ويتبعه لون الشريط العلوي */
+.mp-wh{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:20;box-shadow:0 5px 0 var(--w2)}
+.mp-card{box-shadow:0 4px 0 rgba(120,120,160,.3)}
+.mp-bossic{background:#fff;box-shadow:0 8px 0 #c2255c,0 0 0 4px #ec4899}
+.mp-bossic .art{width:60px;height:60px;transform:rotate(-45deg)}
+.lr-bigmedal .art{width:76px;height:76px;margin:0 auto}
+.lab-ring .lab-face{position:absolute;inset:0;display:grid;place-items:center}
+.lab-ring .art{width:24px;height:24px;transform:none}
+.lab-ring.lab-art .art{width:34px;height:34px;transform:none}
+@media (prefers-reduced-motion:reduce){.mp-node.current,.mp-node.done,.mp-stars i.on{animation:none}.lr .btn,.lab-resume{transition:none}}

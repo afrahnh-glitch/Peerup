@@ -6,6 +6,10 @@
    مسار الدرس: الهدف ← استكشاف ← 4 أجزاء شرح مع أسئلة تحقق ← لعبة ← تقييم ← شاركي.
    ================================================================== */
 import { UNITS, GAME_ROUNDS, PASS_SCORE } from './learn-content.js';
+import { ART, LESSON_ART, BOSS_ART } from './learn-art.js';
+const art = (n) => ART[n] || '';
+const artOf = (id) => art(LESSON_ART[id] || 'sparkles');
+const bossArt = (u) => art(BOSS_ART[u.id] || 'dragon-face');
 
 let D = null;                       // الاعتماديات
 export function initLearn(deps){ D = deps; }
@@ -253,13 +257,27 @@ export function show(view, app, navHtml){
   LS.root.addEventListener('input', onInput);
   if(view === 'learnLesson') renderStep();
   else {
-    setAccent('intro'); animIn(LS.root, '.mp-hero,.mp-wh,.mp-st,.mp-soon,.lr-hero,.lr-unit-h,.lr-lesson,.lr-panel,.lr-soon');
+    setAccent('intro'); if(view === 'learnPath') themeFollow(true); animIn(LS.root, '.mp-hero,.mp-wh,.mp-st,.mp-soon,.lr-hero,.lr-unit-h,.lr-lesson,.lr-panel,.lr-soon');
     const b = LS.root.querySelector('.lr-hero .lr-bar>span'), gs = G();
     if(b && gs && !reduced()){ try{ const w = b.style.width; gs.fromTo(b, {width: '0%'}, {width: w, duration: .9, ease: 'power2.out', delay: .2}); }catch(_e){} }
   }
 }
 
+let TC = null;
+function themeFollow(on){
+  const m = document.querySelector('meta[name="theme-color"]');
+  if(TC){ window.removeEventListener('scroll', TC.fn); if(TC.m && TC.orig) TC.m.setAttribute('content', TC.orig); TC = null; }
+  if(!on || !m) return;
+  const orig = m.getAttribute('content'); let raf = 0, cur = '';
+  const fn = () => { if(raf) return; raf = requestAnimationFrame(() => {
+    raf = 0; const ws = LS.root ? LS.root.querySelectorAll('.mp-world') : []; let c = orig;
+    ws.forEach(w => { const r = w.getBoundingClientRect(); if(r.top <= 70 && r.bottom > 70) c = w.dataset.w1 || orig; });
+    if(c !== cur){ cur = c; m.setAttribute('content', c); }
+  }); };
+  TC = {fn, m, orig}; window.addEventListener('scroll', fn, {passive: true}); fn();
+}
 function cleanup(){
+  themeFollow(false);
   if(LS.sim){ cancelAnimationFrame(LS.sim.raf); LS.sim = null; }
   if(LS.game && LS.game.timer){ clearTimeout(LS.game.timer); }
   if(LS.game && LS.game.raf){ cancelAnimationFrame(LS.game.raf); }
@@ -276,15 +294,16 @@ function statusOf(lessonId){
   return (r.maxStep || 0) > 0 ? 'progress' : 'new';
 }
 const starsOf = (r) => (!r || !r.completed) ? 0 : (r.finalScore >= 95 ? 3 : r.finalScore >= 80 ? 2 : 1);
-const starsHtml = (n) => `<span class="mp-stars" aria-label="${n} من 3 نجوم">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">${ic('star', 15)}</i>`).join('')}</span>`;
+const starsHtml = (n) => `<span class="mp-stars" aria-label="${n} من 3 نجوم">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}" style="--d:${i * 90}ms">${art('star')}</i>`).join('')}</span>`;
 function unitState(u){
   const ls = u.lessons, doneN = ls.filter(l => statusOf(l.id) === 'done').length;
   return {doneN, total: ls.length, bossOpen: doneN === ls.length, boss: LS.progress[bossId(u)] || null};
 }
 const MP_ROW = 150, MP_XR = 84, MP_XL = 16;
-function mpNode(kind, label, state, stars){
-  const inner = state === 'locked' ? ic('lock', kind === 'boss' ? 30 : 24) : (state === 'done' && kind !== 'boss' ? ic('check', 28) : (kind === 'boss' ? ic('bolt', 34) : `<b>${esc(label)}</b>`));
-  return `<div class="mp-node ${kind} ${state}">${inner}</div>${kind === 'boss' ? '' : starsHtml(stars)}`;
+function mpNode(kind, label, state, stars, id, u){
+  const face = state === 'locked' ? art('locked') : (kind === 'boss' ? bossArt(u) : artOf(id));
+  const badge = kind === 'boss' ? '' : `<em class="mp-nb">${state === 'done' ? ic('check', 11) : esc(label)}</em>`;
+  return `<div class="mp-node ${kind} ${state}">${face}${badge}</div>${kind === 'boss' ? '' : starsHtml(stars)}`;
 }
 function mpWorld(u, wi){
   const st = unitState(u), items = [];
@@ -314,10 +333,10 @@ function mpWorld(u, wi){
         <button class="btn ${it.locked ? '' : 'btn-primary'} mp-go" data-l="open" data-id="${l.id}" ${it.locked ? 'disabled' : ''}>${cta}</button></div>`;
     }
     const stars = it.kind === 'boss' ? 0 : starsOf(r);
-    return `<div class="mp-st ${side} ${it.state}${it.kind === 'boss' ? ' boss-row' : ''}" style="height:${MP_ROW}px"><div class="mp-nodebox">${mpNode(it.kind, it.kind === 'boss' ? '' : l.num, it.state, stars)}</div>${card}</div>`;
+    return `<div class="mp-st ${side} ${it.state}${it.kind === 'boss' ? ' boss-row' : ''}" style="height:${MP_ROW}px"><div class="mp-nodebox">${mpNode(it.kind, it.kind === 'boss' ? '' : l.num, it.state, stars, l.id, u)}</div>${card}</div>`;
   }).join('');
   return `
-  <section class="mp-world" style="--w1:${u.theme[0]};--w2:${u.theme[1]}">
+  <section class="mp-world" data-w1="${u.theme[0]}" style="--w1:${u.theme[0]};--w2:${u.theme[1]}">
     <div class="mp-wh"><span class="mp-wic">${ic('therm', 22)}</span><div><div class="mp-wt">${esc(u.title)}</div><div class="mp-ws">${esc(u.sub)}</div></div><span class="mp-wchip">${st.doneN}/${st.total}</span></div>
     <div class="mp-track" style="height:${H}px">
       <svg class="mp-path" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="mp-base" d="${base}"/><path class="mp-prog" d="${prog}"/></svg>
@@ -350,7 +369,7 @@ function bossIntro(lesson){
   return `
   ${banner('final', 'زعيم ' + lesson.bossName.replace(/^(حارس|ملك) /, ''), 'اختبار الفصل')}
   <div class="lr-panel mp-bossp">
-    <div class="mp-bossic">${ic('bolt', 44)}</div>
+    <div class="mp-bossic">${bossArt(UNITS.find(x => bossId(x) === lesson.id) || UNITS[0])}</div>
     <h3 class="lr-h">${esc(lesson.bossName)}</h3>
     <ul class="lr-list">
       <li>${lesson.final.length} سؤالًا من الاختبار التحصيلي للفصل، بترتيب جديد في كل محاولة.</li>
@@ -367,7 +386,7 @@ function bossEnd(lesson){
   return `
   ${banner('final', win ? 'هُزم الزعيم!' : 'سنواجهه مجددًا', 'النتيجة')}
   <div class="lr-panel lr-result ${win ? 'pass' : ''}">
-    <div class="lr-bigmedal">${ic(win ? 'trophy' : 'redo', 54)}</div>
+    <div class="lr-bigmedal">${win ? art('trophy') : ic('redo', 54)}</div>
     <div class="lr-score">${rec.finalScore || 0}%</div>
     <p class="lr-hint">${win ? 'أتقنتِ الفصل كاملًا. هذا وسام العالم.' : 'الهزيمة من ' + PASS_SCORE + '%. راجعي دروس هذا العالم وأعيدي المحاولة.'}</p>
   </div>
@@ -388,14 +407,14 @@ export function homeCardHtml(){
   const C = 2 * Math.PI * 17;
   if(!next){
     const u = UNITS.find(x => !(LS.progress[bossId(x)] || {}).mastered);
-    return `<button class="lab-resume" data-action="nav-learn"><span class="lab-ring">${ic(u ? 'bolt' : 'trophy', 22)}</span>
+    return `<button class="lab-resume" data-action="nav-learn"><span class="lab-ring lab-art">${u ? bossArt(u) : art('trophy')}</span>
       <span class="lab-rt"><small>${u ? 'الزعيم ينتظرك' : 'أتممتِ كل المحطات'}</small><b>${u ? esc(u.boss.name) : 'مسار التعلم'}</b></span><span class="chev">←</span></button>`;
   }
   const r = LS.progress[next.id], n = stepsOf(next).length - 1;
   const pct = r ? Math.round(clamp((r.maxStep || 0) / n, 0, 1) * 100) : 0;
   return `<button class="lab-resume" data-action="nav-learn-resume" data-id="${next.id}">
-    <span class="lab-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="bg"/><circle cx="20" cy="20" r="17" class="fg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}"/></svg><b>${pct}%</b></span>
-    <span class="lab-rt"><small>محطتك التالية · ${esc(unit.title)}</small><b>${esc(next.title)}</b></span><span class="chev">←</span></button>`;
+    <span class="lab-ring"><span class="lab-face">${artOf(next.id)}</span><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="bg"/><circle cx="20" cy="20" r="17" class="fg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}"/></svg></span>
+    <span class="lab-rt"><small>محطتك التالية · ${esc(unit.title)} · ${pct}%</small><b>${esc(next.title)}</b></span><span class="chev">←</span></button>`;
 }
 
 /* ==================================================================
