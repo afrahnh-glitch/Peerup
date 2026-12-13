@@ -1225,3 +1225,12 @@ input{font-family:inherit;}
 .ls-ring .bg{fill:none;stroke:rgba(255,255,255,.14);stroke-width:9}
 .ls-ring .fg{fill:none;stroke:#7ee0ff;stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .12s linear}
 .ls-frc .ls-ring .fg{stroke:#ffd166}
+
+/* ===== الفصل 2 ===== */
+.lr-qimg{display:block;max-width:100%;height:auto;border-radius:10px;margin:0 auto;background:#fff}
+.lg.ls-rot{background:radial-gradient(120% 90% at 50% 0%,#5b3a06 0%,#1d1740 58%,#0d0b25 100%)}
+.lg.ls-tor{background:radial-gradient(120% 90% at 50% 0%,#0b4d3a 0%,#142a4a 58%,#0a0b24 100%)}
+.lg.ls-stab{background:radial-gradient(120% 90% at 50% 0%,#4a1c5e 0%,#1d1740 58%,#0d0b25 100%)}
+.ls-rot .lb-x{color:#ffd166}.ls-tor .lb-x{color:#6ee7b7}.ls-stab .lb-x{color:#f0abfc}
+.ls-rot .ls-ring .fg{stroke:#ffd166}.ls-tor .ls-ring .fg{stroke:#6ee7b7}.ls-stab .ls-ring .fg{stroke:#f0abfc}
+.ls-rot .lb-text,.ls-tor .lb-text,.ls-stab .lb-text{color:#f1ecff}

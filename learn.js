@@ -51,6 +51,7 @@ const SVG = {
   trophy: '<path d="M6 4h12v5a6 6 0 0 1-12 0V4Z"/><path d="M6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3M12 15v4M8 21h8"/>',
 };
 const ic = (n, s = 18) => `<svg class="icon" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG[n] || ''}</svg>`;
+const optHtml = (o) => /[\u0600-\u06FF]/.test(o) ? esc(o) : `<bdi dir="ltr">${esc(o)}</bdi>`;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const shuffle = (arr) => { const a = arr.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const normNum = (s) => {
@@ -359,7 +360,7 @@ function viewPath(){
       <div class="mp-hero-t"><b>${done} من ${total} محطات</b><span>${stars} نجمة · ${bosses} زعيم مهزوم</span></div>
     </div>
     ${UNITS.map((u, i) => mpWorld(u, i)).join('')}
-    <div class="mp-soon">${ic('lock', 16)}<span>عوالم الفصول ٢–٤ قادمة قريبًا</span></div>
+    <div class="mp-soon">${ic('lock', 16)}<span>عوالم الفصلين ٣ و٤ قادمة قريبًا</span></div>
   </div>`;
 }
 
@@ -453,7 +454,7 @@ function renderStep(){
   setAccent(step.id);
   if(step.id === 'intro') body.innerHTML = lesson.boss ? bossIntro(lesson) : stepIntro(lesson);
   else if(step.id === 'bossend') body.innerHTML = bossEnd(lesson);
-  else if(step.id === 'explore'){ body.innerHTML = stepExplore(lesson); const k = lesson.explore.kind; if(k === 'curve') startCurve(); else if(k === 'energy') startEnergy(); else if(k === 'conserve') startConserve(); else if(k === 'kepler') startKepler(); else if(k === 'gravity') startGravity(); else startSim(); }
+  else if(step.id === 'explore'){ body.innerHTML = stepExplore(lesson); const k = lesson.explore.kind; if(k === 'curve') startCurve(); else if(k === 'energy') startEnergy(); else if(k === 'conserve') startConserve(); else if(k === 'kepler') startKepler(); else if(k === 'gravity') startGravity(); else if(k === 'rotation') startRotation(); else if(k === 'torque') startTorque(); else if(k === 'stability') startStability(); else startSim(); }
   else if(step.id === 'game'){ body.innerHTML = stepGameIntro(); }
   else if(step.id === 'final'){ startFinal(lesson); }
   else if(step.id === 'share') body.innerHTML = stepShare(lesson);
@@ -484,7 +485,7 @@ function stepIntro(lesson){
     <div class="lr-badge">توقّعي أولًا</div>
     <p class="lr-q">${esc(h.q)}</p>
     <div class="lr-opts">
-      ${h.options.map((o, i) => `<button class="lr-opt ${h.raw ? 'lr-gopt ' : ''}${LS.hook === i ? 'sel' : ''}" data-l="hook" data-i="${i}">${h.raw ? o : esc(o)}</button>`).join('')}
+      ${h.options.map((o, i) => `<button class="lr-opt ${h.raw ? 'lr-gopt ' : ''}${LS.hook === i ? 'sel' : ''}" data-l="hook" data-i="${i}">${h.raw ? o : optHtml(o)}</button>`).join('')}
     </div>
     <p class="lr-hint">لا توجد درجة على هذا السؤال؛ سنعود إليه بعد الجزء الأول.</p>
   </div>
@@ -498,6 +499,9 @@ function stepExplore(lesson){
   if(ex.kind === 'conserve') return exploreConserveHtml(ex);
   if(ex.kind === 'kepler') return exploreKeplerHtml(ex);
   if(ex.kind === 'gravity') return exploreGravityHtml(ex);
+  if(ex.kind === 'rotation') return exploreRotationHtml(ex);
+  if(ex.kind === 'torque') return exploreTorqueHtml(ex);
+  if(ex.kind === 'stability') return exploreStabilityHtml(ex);
   const ready = LS.simTouched.t && LS.simTouched.m;
   if(ex.kind === 'curve'){
     LS.simTouched.m = true;
@@ -659,7 +663,7 @@ function qBody(st){
       let cls = '';
       if(st.answered){ if(i === q.answer) cls = 'right'; else if(i === st.pick) cls = 'wrong'; }
       const LET = ['أ', 'ب', 'ج', 'د'];
-      return `<button class="lr-opt ${q.rawOptions ? 'lr-gopt' : ''} ${cls}" data-l="pick" data-i="${i}" ${dis}>${q.letters ? `<b class="lr-let">${LET[i]}</b>` : ''}${q.rawOptions ? o : esc(o)}</button>`;
+      return `<button class="lr-opt ${q.rawOptions ? 'lr-gopt' : ''} ${cls}" data-l="pick" data-i="${i}" ${dis}>${q.letters ? `<b class="lr-let">${LET[i]}</b>` : ''}${q.rawOptions ? o : optHtml(o)}</button>`;
     }).join('')}</div>`;
   }
   if(q.type === 'tf'){
@@ -1134,6 +1138,9 @@ function onInput(e){
   if(e.target.id === 'lr-ke'){ keplerInput(Number(e.target.value)); return; }
   if(e.target.id === 'lr-gm1' || e.target.id === 'lr-gm2' || e.target.id === 'lr-gr'){ gravityInput(e.target.id, Number(e.target.value)); return; }
   if(e.target.id === 'lr-S'){ setSlide(Number(e.target.value)); return; }
+  if(e.target.id === 'lr-rw' || e.target.id === 'lr-rr'){ rotationInput(e.target.id, Number(e.target.value)); return; }
+  if(e.target.id === 'lr-tf' || e.target.id === 'lr-tr' || e.target.id === 'lr-ta'){ torqueInput(e.target.id, Number(e.target.value)); return; }
+  if(e.target.id === 'lr-sw' || e.target.id === 'lr-st'){ stabilityInput(e.target.id, Number(e.target.value)); return; }
   if(e.target.id === 'lr-B'){ setBalance(Number(e.target.value)); return; }
   if(e.target.id === 'lr-M'){ setMeltQ(Number(e.target.value)); return; }
   if(e.target.id === 'lr-num' && LS.q) LS.q.num = e.target.value;
@@ -1494,6 +1501,143 @@ function gravityDraw(){
   $('lg-fbar').style.width = Math.min(100, F / 25 * 100) + '%';
 }
 
+
+/* ---------- استكشاف «السرعة الزاوية والخطية» (2-1) ---------- */
+function exploreRotationHtml(ex){
+  const ready = LS.simTouched.t && LS.simTouched.m;
+  return `
+  ${banner('explore', 'استكشاف', 'الخطوة 2')}
+  <div class="lr-panel"><h3 class="lr-h">${esc(ex.title)}</h3>
+    <ol class="lr-list num">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
+  <div class="lr-sim">
+    <svg class="lr-escene" viewBox="0 0 300 200" aria-hidden="true">
+      <circle cx="150" cy="100" r="86" fill="rgba(124,92,252,.10)" stroke="currentColor" stroke-width="1.6" opacity=".8"/>
+      <g id="lw-rot" style="transform-origin:150px 100px;transform-box:view-box">
+        <line x1="150" y1="100" x2="236" y2="100" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5"/>
+        <circle id="lw-a" cx="190" cy="100" r="7" fill="#f59e0b" stroke="#b45309" stroke-width="1.6"/>
+        <circle cx="236" cy="100" r="7" fill="#22d3ee" stroke="#0e7490" stroke-width="1.6"/>
+      </g>
+      <circle cx="150" cy="100" r="3" fill="currentColor"/>
+    </svg>
+    <div class="lr-readout"><div><small>ω</small><b id="lw-w">—</b></div><div><small>r (النقطة البرتقالية)</small><b id="lw-r">—</b></div><div><small>v للنقطة البرتقالية</small><b id="lw-va">—</b></div><div><small>v لنقطة الحافة (1 m)</small><b id="lw-vb">—</b></div></div>
+    <div class="lr-sim-ctl"><label for="lr-rw">السرعة الزاوية ω</label><input type="range" id="lr-rw" min="0" max="6" step="1" value="2"></div>
+    <div class="lr-sim-ctl"><label for="lr-rr">بُعد النقطة البرتقالية r</label><input type="range" id="lr-rr" min="2" max="10" step="1" value="5"></div>
+  </div>
+  <div class="lr-note ${ready ? 'show' : ''}" id="lr-take">${ready ? esc(ex.takeaway) : 'غيّري السرعة الزاوية وبُعد النقطة لتظهر الخلاصة.'}</div>
+  <button class="btn btn-primary lr-cta" id="lr-explore-next" data-l="next" ${ready ? '' : 'disabled'}>انتقلي إلى الشرح</button>`;
+}
+function startRotation(){
+  LS.sim = {kind: 'rotation', w: 2, r: .5, ang: 0, last: 0, raf: 0};
+  const loop = (ts) => {
+    const s = LS.sim; if(!s || s.kind !== 'rotation') return;
+    if(!s.last) s.last = ts; const dt = Math.min(.05, (ts - s.last) / 1000); s.last = ts;
+    s.ang += s.w * dt * 57.3 * .5; rotationDraw(); s.raf = requestAnimationFrame(loop);
+  };
+  rotationDraw(); LS.sim.raf = requestAnimationFrame(loop);
+}
+function rotationInput(id, v){
+  const s = LS.sim; if(!s) return;
+  if(id === 'lr-rw'){ s.w = v; if(v >= 4) LS.simTouched.t = true; } else { s.r = v / 10; LS.simTouched.m = true; }
+  exploreProgress();
+}
+function rotationDraw(){
+  const s = LS.sim, $ = (i) => document.getElementById(i); if(!s || !$('lw-rot')) return;
+  $('lw-rot').style.transform = `rotate(${(s.ang % 360).toFixed(1)}deg)`;
+  $('lw-a').setAttribute('cx', (150 + 86 * s.r).toFixed(1));
+  const t = (n) => String(Math.round(n * 10) / 10).replace('.', '٫');
+  $('lw-w').innerHTML = '<bdi dir="ltr">' + s.w + ' rad/s</bdi>'; $('lw-r').innerHTML = '<bdi dir="ltr">' + t(s.r) + ' m</bdi>';
+  $('lw-va').innerHTML = '<bdi dir="ltr">' + t(s.w * s.r) + ' m/s</bdi>'; $('lw-vb').innerHTML = '<bdi dir="ltr">' + t(s.w * 1) + ' m/s</bdi>';
+}
+
+/* ---------- استكشاف «العزم» (2-2) ---------- */
+function exploreTorqueHtml(ex){
+  const ready = LS.simTouched.t && LS.simTouched.m;
+  return `
+  ${banner('explore', 'استكشاف', 'الخطوة 2')}
+  <div class="lr-panel"><h3 class="lr-h">${esc(ex.title)}</h3>
+    <ol class="lr-list num">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
+  <div class="lr-sim">
+    <svg class="lr-escene" viewBox="0 0 300 170" aria-hidden="true">
+      <rect x="40" y="110" width="230" height="10" rx="5" fill="#94a3b8"/>
+      <circle cx="40" cy="115" r="9" fill="#475569"/><circle cx="40" cy="115" r="3" fill="#fff"/>
+      <path id="lt-f" d="" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <circle id="lt-p" cx="150" cy="115" r="4.5" fill="#ef4444"/>
+      <path id="lt-ang" d="" stroke="#7c5cfc" stroke-width="2" fill="none"/>
+    </svg>
+    <div class="lr-readout"><div><small>F</small><b id="lt-fv">—</b></div><div><small>r</small><b id="lt-rv">—</b></div><div><small>θ</small><b id="lt-av">—</b></div><div class="wide"><small>العزم τ = F r sin θ</small><b id="lt-t">—</b></div></div>
+    <div class="lr-bars"><div class="lr-barrow"><span>τ</span><div class="lr-bar big alt"><i id="lt-bar" style="width:10%"></i></div></div></div>
+    <div class="lr-sim-ctl"><label for="lr-tf">القوة F</label><input type="range" id="lr-tf" min="10" max="100" step="10" value="50"></div>
+    <div class="lr-sim-ctl"><label for="lr-tr">بُعد نقطة التأثير r</label><input type="range" id="lr-tr" min="2" max="10" step="1" value="5"></div>
+    <div class="lr-sim-ctl"><label for="lr-ta">زاوية القوة θ</label><input type="range" id="lr-ta" min="0" max="90" step="15" value="90"></div>
+  </div>
+  <div class="lr-note ${ready ? 'show' : ''}" id="lr-take">${ready ? esc(ex.takeaway) : 'غيّري بُعد نقطة التأثير وزاوية القوة لتظهر الخلاصة.'}</div>
+  <button class="btn btn-primary lr-cta" id="lr-explore-next" data-l="next" ${ready ? '' : 'disabled'}>انتقلي إلى الشرح</button>`;
+}
+function startTorque(){ LS.esim = {F: 50, r: .5, a: 90}; torqueDraw(); }
+function torqueInput(id, v){
+  const s = LS.esim; if(!s) return;
+  if(id === 'lr-tf') s.F = v; else if(id === 'lr-tr'){ s.r = v / 10; LS.simTouched.m = true; } else { s.a = v; LS.simTouched.t = true; }
+  torqueDraw(); exploreProgress();
+}
+function torqueDraw(){
+  const s = LS.esim, $ = (i) => document.getElementById(i); if(!s || !$('lt-f')) return;
+  const x = 40 + s.r * 230, y = 115, a = s.a * Math.PI / 180, L = 14 + s.F * .8;
+  const ex = x + L * Math.cos(a), ey = y - L * Math.sin(a), hx = (d) => d * Math.cos(a), hy = (d) => d * Math.sin(a);
+  $('lt-p').setAttribute('cx', x); $('lt-p').setAttribute('cy', y);
+  const c = (ang, d) => `${(ex - d * Math.cos(ang)).toFixed(1)} ${(ey + d * Math.sin(ang)).toFixed(1)}`;
+  $('lt-f').setAttribute('d', `M${x} ${y}L${ex.toFixed(1)} ${ey.toFixed(1)}M${c(a - .45, 9)}L${ex.toFixed(1)} ${ey.toFixed(1)}L${c(a + .45, 9)}`);
+  $('lt-ang').setAttribute('d', s.a > 0 ? `M${x + 24} ${y}A24 24 0 0 0 ${(x + 24 * Math.cos(a)).toFixed(1)} ${(y - 24 * Math.sin(a)).toFixed(1)}` : '');
+  const tau = s.F * s.r * Math.sin(a), t = (n) => String(Math.round(n * 10) / 10).replace('.', '٫');
+  $('lt-fv').innerHTML = '<bdi dir="ltr">' + s.F + ' N</bdi>'; $('lt-rv').innerHTML = '<bdi dir="ltr">' + t(s.r) + ' m</bdi>'; $('lt-av').innerHTML = '<bdi dir="ltr">' + s.a + '°</bdi>';
+  $('lt-t').innerHTML = '<bdi dir="ltr">' + t(tau) + ' N.m</bdi>'; $('lt-bar').style.width = Math.min(100, tau / 100 * 100) + '%';
+}
+
+/* ---------- استكشاف «الاستقرار» (2-3) ---------- */
+function exploreStabilityHtml(ex){
+  const ready = LS.simTouched.t && LS.simTouched.m;
+  return `
+  ${banner('explore', 'استكشاف', 'الخطوة 2')}
+  <div class="lr-panel"><h3 class="lr-h">${esc(ex.title)}</h3>
+    <ol class="lr-list num">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
+  <div class="lr-sim">
+    <svg class="lr-escene" viewBox="0 0 300 210" aria-hidden="true">
+      <rect x="0" y="176" width="300" height="34" fill="rgba(34,197,94,.25)"/><line x1="0" y1="176" x2="300" y2="176" stroke="currentColor" stroke-width="1.5" opacity=".6"/>
+      <g id="ls-box" style="transition:transform .35s cubic-bezier(.34,1.56,.64,1)">
+        <rect id="ls-r" x="150" y="76" width="70" height="100" rx="3" fill="#a78bfa" stroke="#5b21b6" stroke-width="2"/>
+        <circle id="ls-cm" cx="185" cy="126" r="5.5" fill="#fff" stroke="#ef4444" stroke-width="2.4"/>
+      </g>
+      <line id="ls-v" x1="185" y1="126" x2="185" y2="176" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="4 4"/>
+      <circle id="ls-pv" cx="220" cy="176" r="4" fill="#0ea5e9"/>
+    </svg>
+    <div class="lr-readout"><div><small>عرض القاعدة</small><b id="ls-wv">—</b></div><div><small>زاوية الانقلاب</small><b id="ls-tv">—</b></div><div class="wide"><small>الحالة</small><b id="ls-state">—</b></div></div>
+    <div class="lr-sim-ctl"><label for="lr-sw">عرض القاعدة</label><input type="range" id="lr-sw" min="30" max="110" step="20" value="70"></div>
+    <div class="lr-sim-ctl"><label for="lr-st">ميل الصندوق</label><input type="range" id="lr-st" min="0" max="70" step="1" value="0"></div>
+  </div>
+  <div class="lr-note ${ready ? 'show' : ''}" id="lr-take">${ready ? esc(ex.takeaway) : 'أمِلي الصندوق حتى ينقلب، ثم غيّري عرض القاعدة وكرّري.'}</div>
+  <button class="btn btn-primary lr-cta" id="lr-explore-next" data-l="next" ${ready ? '' : 'disabled'}>انتقلي إلى الشرح</button>`;
+}
+function startStability(){ LS.esim = {w: 70, tilt: 0, tipped: false}; stabilityDraw(); }
+function stabilityInput(id, v){
+  const s = LS.esim; if(!s) return;
+  if(id === 'lr-sw'){ s.w = v; LS.simTouched.m = true; } else { s.tilt = v; }
+  stabilityDraw(); exploreProgress();
+}
+function stabilityDraw(){
+  const s = LS.esim, $ = (i) => document.getElementById(i); if(!s || !$('ls-r')) return;
+  const h = 100, px = 190, w = s.w, tipAng = Math.atan(w / h) * 180 / Math.PI, tipped = s.tilt >= tipAng;
+  $('ls-pv').setAttribute('cx', px); $('ls-r').setAttribute('x', px - w); $('ls-r').setAttribute('width', w); $('ls-r').setAttribute('y', 176 - h);
+  const cmx = px - w / 2, cmy = 176 - h / 2;
+  $('ls-cm').setAttribute('cx', cmx); $('ls-cm').setAttribute('cy', cmy);
+  const box = $('ls-box'); box.style.transformOrigin = px + 'px 176px'; box.style.transformBox = 'view-box';
+  box.style.transform = `rotate(${tipped ? 90 : s.tilt}deg)`;
+  const a = s.tilt * Math.PI / 180, cx2 = px + (-w / 2) * Math.cos(a) - (-h / 2) * Math.sin(a), cy2 = 176 + (-w / 2) * Math.sin(a) + (-h / 2) * Math.cos(a);
+  $('ls-v').setAttribute('x1', tipped ? cmx : cx2.toFixed(1)); $('ls-v').setAttribute('y1', tipped ? cmy : cy2.toFixed(1)); $('ls-v').setAttribute('x2', tipped ? cmx : cx2.toFixed(1)); $('ls-v').setAttribute('y2', 176);
+  $('ls-v').style.opacity = tipped ? 0 : 1;
+  $('ls-wv').innerHTML = '<bdi dir="ltr">' + w + '</bdi>'; $('ls-tv').innerHTML = '<bdi dir="ltr">' + Math.round(tipAng) + '°</bdi>';
+  $('ls-state').textContent = tipped ? 'ينقلب! مركز الكتلة خرج عن القاعدة' : s.tilt === 0 ? 'مستقر' : 'يعود إلى وضعه (مركز الكتلة فوق القاعدة)';
+  if(tipped){ s.tipped = true; LS.simTouched.t = true; }
+}
+
 /* ---------- لعبة «المنزلق» العامة (1-1 «مدار على المقاس» و1-2 «قوة على المقاس») ---------- */
 function slideIntro(){
   const g = gameOf(), r = (LS.progress[LS.lessonId] || {}).gameScore || 0;
@@ -1519,7 +1663,7 @@ function renderSlide(){
     <div class="lm-q">${esc(r.k)} = <bdi dir="ltr"><b id="ls-x" class="lb-x">${fmtN(r.min)}</b> ${esc(r.unit)}</bdi></div>
     <div class="lm-ctl"><button class="lm-step" data-l="s-fine" data-d="-1" aria-label="أنقصي">−</button>
       <input type="range" id="lr-S" min="${r.min}" max="${r.max}" step="${r.step}" value="${r.min}"><button class="lm-step" data-l="s-fine" data-d="1" aria-label="زيدي">+</button></div>
-    <button class="btn btn-primary lr-cta" id="ls-go" data-l="s-check">${gm.theme === 'kep' ? 'ثبّتي المدار' : 'ثبّتي القوة'}</button>
+    <button class="btn btn-primary lr-cta" id="ls-go" data-l="s-check">${gm.btn || (gm.theme === 'kep' ? 'ثبّتي المدار' : 'ثبّتي القوة')}</button>
     <div class="lg-msg" id="lg-msg"></div>
   </div>`;
   setSlide(r.min);
@@ -1550,7 +1694,7 @@ function slideNext(){
   const g = LS.game;
   if(g.i < gameOf().rounds.length - 1){ g.i++; renderSlide(); return; }
   const kep = gameOf().theme === 'kep';
-  gameEnd('target', 'انتهت اللعبة', g, 'جولات دقيقة', kep ? 'تذكري: T² ∝ r³، فإذا زاد البُعد كثيرًا زاد الزمن الدوري أكثر.' : 'تذكري: F تتناسب مع m₁m₂ وعكسيًا مع r²، وg = F ÷ m.');
+  gameEnd('target', 'انتهت اللعبة', g, 'جولات دقيقة', gameOf().tip || (kep ? 'تذكري: T² ∝ r³، فإذا زاد البُعد كثيرًا زاد الزمن الدوري أكثر.' : 'تذكري: F تتناسب مع m₁m₂ وعكسيًا مع r²، وg = F ÷ m.'));
 }
 
 /* ---------- شاشة نهاية لعبة (للألعاب الجديدة) ---------- */
