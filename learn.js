@@ -258,7 +258,7 @@ export function show(view, app, navHtml){
   LS.root.addEventListener('input', onInput);
   if(view === 'learnLesson') renderStep();
   else {
-    setAccent('intro'); if(view === 'learnPath') themeFollow(true); animIn(LS.root, '.mp-hero,.mp-wh,.mp-st,.mp-soon,.lr-hero,.lr-unit-h,.lr-lesson,.lr-panel,.lr-soon');
+    setAccent('intro'); if(view === 'learnPath') themeFollow(true); depthFollow(true); animIn(LS.root, '.mp-hero,.mp-wh,.mp-st,.mp-soon,.lr-hero,.lr-unit-h,.lr-lesson,.lr-panel,.lr-soon');
     const b = LS.root.querySelector('.lr-hero .lr-bar>span'), gs = G();
     if(b && gs && !reduced()){ try{ const w = b.style.width; gs.fromTo(b, {width: '0%'}, {width: w, duration: .9, ease: 'power2.out', delay: .2}); }catch(_e){} }
   }
@@ -278,7 +278,7 @@ function themeFollow(on){
   TC = {fn, m, orig}; window.addEventListener('scroll', fn, {passive: true}); fn();
 }
 function cleanup(){
-  themeFollow(false);
+  themeFollow(false); depthFollow(false);
   if(LS.sim){ cancelAnimationFrame(LS.sim.raf); LS.sim = null; }
   if(LS.game && LS.game.timer){ clearTimeout(LS.game.timer); }
   if(LS.game && LS.game.raf){ cancelAnimationFrame(LS.game.raf); }
@@ -305,6 +305,39 @@ function mpNode(kind, label, state, stars, id, u){
   const face = state === 'locked' ? art('locked') : (kind === 'boss' ? bossArt(u) : artOf(id));
   const badge = kind === 'boss' ? '' : `<em class="mp-nb">${state === 'done' ? ic('check', 11) : esc(label)}</em>`;
   return `<div class="mp-node ${kind} ${state}">${face}${badge}</div>${kind === 'boss' ? '' : starsHtml(stars)}`;
+}
+const DECOR = ['ringed-planet', 'sparkles', 'comet', 'satellite', 'rocket', 'sparkles'];
+function decorHtml(wi, H){
+  const out = []; const n = Math.max(3, Math.round(H / 330));
+  for(let i = 0; i < n; i++){
+    const y = Math.round((i + .5) / n * H - 20), right = (i + wi) % 2 === 0, depth = [.18, .32, .5][i % 3], sz = [54, 34, 44][i % 3];
+    out.push(`<i class="mp-dc" data-d="${depth}" style="top:${y}px;${right ? 'right' : 'left'}:${12 + (i % 3) * 14}px;width:${sz}px;height:${sz}px">${art(DECOR[(i + wi) % DECOR.length])}</i>`);
+  }
+  return out.join('');
+}
+/* مشهد ثلاثي الأبعاد: ميلان المحطات حسب بعدها عن منتصف الشاشة + حركة طبقات الخلفية */
+let DF = null;
+function depthFollow(on){
+  if(DF){ window.removeEventListener('scroll', DF.fn); window.removeEventListener('resize', DF.fn); DF = null; }
+  if(!on || reduced() || !LS.root) return;
+  let raf = 0;
+  const fn = () => { if(raf) return; raf = requestAnimationFrame(() => {
+    raf = 0; if(!LS.root) return;
+    const vh = window.innerHeight, mid = vh * .5;
+    LS.root.querySelectorAll('.mp-st').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if(r.bottom < -200 || r.top > vh + 200) return;
+      const d = Math.max(-1.3, Math.min(1.3, ((r.top + r.height / 2) - mid) / vh * 2));
+      el.style.setProperty('--rx', (d * 17).toFixed(2) + 'deg');
+      el.style.setProperty('--sc', (1 - Math.abs(d) * .07).toFixed(3));
+      el.style.setProperty('--lift', ((1 - Math.min(1, Math.abs(d))) * 1).toFixed(3));
+    });
+    LS.root.querySelectorAll('.mp-decor').forEach(box => {
+      const r = box.getBoundingClientRect(), off = (r.top + r.height / 2) - mid;
+      box.querySelectorAll('.mp-dc').forEach(i => i.style.transform = `translateY(${(-off * Number(i.dataset.d) * .35).toFixed(1)}px) rotate(${(off * .03).toFixed(1)}deg)`);
+    });
+  }); };
+  DF = {fn}; window.addEventListener('scroll', fn, {passive: true}); window.addEventListener('resize', fn); fn();
 }
 function mpWorld(u, wi){
   const st = unitState(u), items = [];
@@ -341,6 +374,7 @@ function mpWorld(u, wi){
   <section class="mp-world" data-w1="${u.theme[0]}" style="--w1:${u.theme[0]};--w2:${u.theme[1]}">
     <div class="mp-wh"><span class="mp-wic">${ic('therm', 22)}</span><div><div class="mp-wt">${esc(u.title)}</div><div class="mp-ws">${esc(u.sub)}</div></div><span class="mp-wchip">${st.doneN}/${st.total}</span></div>
     <div class="mp-track" style="height:${H}px">
+      <div class="mp-decor" aria-hidden="true">${decorHtml(wi, H)}</div>
       <svg class="mp-path" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="mp-base" d="${base}"/><path class="mp-prog" d="${prog}"/></svg>
       ${rows}
     </div>

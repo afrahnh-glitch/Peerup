@@ -1256,3 +1256,22 @@ input{font-family:inherit;}
 .mp-dg-r em{font-style:normal;font-size:12px;padding:2px 8px;border-radius:99px}
 .mp-dg-r.strong em{background:#dcfce7;color:#166534}.mp-dg-r.mid em{background:#fef3c7;color:#92400e}.mp-dg-r.weak em{background:#fee2e2;color:#991b1b}
 .mp-card.rec{box-shadow:0 0 0 3px #7c5cfc55}
+
+/* ===== خريطة المسار ثلاثية الأبعاد (2.5D) ===== */
+.mp-track{perspective:900px}
+.mp-decor{position:absolute;inset:0;pointer-events:none;z-index:0}
+.mp-dc{position:absolute;display:block;opacity:.38;filter:drop-shadow(0 10px 8px rgba(40,30,90,.25));will-change:transform}
+.mp-dc .art{width:100%;height:100%}
+.mp-path{z-index:0}
+.mp-st{z-index:1;transform:perspective(720px) rotateX(var(--rx,0deg)) scale(var(--sc,1));transform-origin:50% 50%;will-change:transform}
+.mp-nodebox{position:relative}
+.mp-nodebox::after{content:"";position:absolute;left:50%;bottom:6px;width:56px;height:12px;margin-left:-28px;border-radius:50%;background:radial-gradient(closest-side,rgba(40,30,90,.38),transparent);transform:scale(calc(1 - var(--lift,0) * .12));z-index:-1}
+.mp-st.boss-row .mp-nodebox::after{width:70px;margin-left:-35px;bottom:2px}
+.mp-node:not(.locked):not(.boss){box-shadow:0 1px 0 var(--w2),0 2px 0 var(--w2),0 3px 0 var(--w2),0 4px 0 var(--w2),0 5px 0 var(--w2),0 6px 0 var(--w2),0 7px 0 var(--w2),0 0 0 3px var(--w1),0 14px 16px -6px rgba(30,20,80,.35);transform:translateY(calc(var(--lift,0) * -4px))}
+.mp-node.locked:not(.boss){box-shadow:0 1px 0 #a5a9c4,0 2px 0 #a5a9c4,0 3px 0 #a5a9c4,0 4px 0 #a5a9c4,0 5px 0 #a5a9c4,0 6px 0 #a5a9c4,0 12px 12px -6px rgba(30,20,80,.25)}
+.mp-node.boss:not(.locked){box-shadow:0 1px 0 #c2255c,0 2px 0 #c2255c,0 3px 0 #c2255c,0 4px 0 #c2255c,0 5px 0 #c2255c,0 6px 0 #c2255c,0 7px 0 #c2255c,0 8px 0 #c2255c,0 0 0 3px #ec4899,0 16px 18px -6px rgba(30,20,80,.4)}
+.mp-node.current:not(.boss){animation:mpPop .55s var(--bounce) both,mpBob 3.2s ease-in-out .6s infinite}
+@keyframes mpBob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+.mp-card{transform:translateZ(0);transition:box-shadow .2s}
+.mp-st:active .mp-card{transform:perspective(600px) rotateX(4deg) translateY(2px)}
+@media (prefers-reduced-motion:reduce){.mp-st{transform:none}.mp-node.current{animation:none!important}}
