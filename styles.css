@@ -1240,3 +1240,8 @@ input{font-family:inherit;}
 .ls-imp .lb-x{color:#fda4af}.ls-rec .lb-x{color:#93c5fd}
 .ls-imp .ls-ring .fg{stroke:#fda4af}.ls-rec .ls-ring .fg{stroke:#93c5fd}
 .ls-imp .lb-text,.ls-rec .lb-text{color:#f1ecff}
+.lg.ls-wrk{background:radial-gradient(120% 90% at 50% 0%,#0b4a6b 0%,#1d2447 58%,#0b0a22 100%)}
+.lg.ls-mch{background:radial-gradient(120% 90% at 50% 0%,#7a4a07 0%,#27194a 58%,#0b0a22 100%)}
+.ls-wrk .lb-x{color:#7dd3fc}.ls-mch .lb-x{color:#fcd34d}
+.ls-wrk .ls-ring .fg{stroke:#7dd3fc}.ls-mch .ls-ring .fg{stroke:#fcd34d}
+.ls-wrk .lb-text,.ls-mch .lb-text{color:#f1ecff}

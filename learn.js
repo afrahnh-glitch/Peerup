@@ -360,7 +360,7 @@ function viewPath(){
       <div class="mp-hero-t"><b>${done} من ${total} محطات</b><span>${stars} نجمة · ${bosses} زعيم مهزوم</span></div>
     </div>
     ${UNITS.map((u, i) => mpWorld(u, i)).join('')}
-    <div class="mp-soon">${ic('lock', 16)}<span>عالم الفصل ٤ قادم قريبًا</span></div>
+    <div class="mp-soon">${ic('lock', 16)}<span>عوالم جديدة قادمة قريبًا</span></div>
   </div>`;
 }
 
@@ -454,7 +454,7 @@ function renderStep(){
   setAccent(step.id);
   if(step.id === 'intro') body.innerHTML = lesson.boss ? bossIntro(lesson) : stepIntro(lesson);
   else if(step.id === 'bossend') body.innerHTML = bossEnd(lesson);
-  else if(step.id === 'explore'){ body.innerHTML = stepExplore(lesson); const k = lesson.explore.kind; if(k === 'curve') startCurve(); else if(k === 'energy') startEnergy(); else if(k === 'conserve') startConserve(); else if(k === 'kepler') startKepler(); else if(k === 'gravity') startGravity(); else if(k === 'rotation') startRotation(); else if(k === 'torque') startTorque(); else if(k === 'stability') startStability(); else if(k === 'impulse') startImpulse(); else if(k === 'recoil') startRecoil(); else startSim(); }
+  else if(step.id === 'explore'){ body.innerHTML = stepExplore(lesson); const k = lesson.explore.kind; if(k === 'curve') startCurve(); else if(k === 'energy') startEnergy(); else if(k === 'conserve') startConserve(); else if(k === 'kepler') startKepler(); else if(k === 'gravity') startGravity(); else if(k === 'rotation') startRotation(); else if(k === 'torque') startTorque(); else if(k === 'stability') startStability(); else if(k === 'impulse') startImpulse(); else if(k === 'recoil') startRecoil(); else if(k === 'work') startWork(); else if(k === 'machine') startMachine(); else startSim(); }
   else if(step.id === 'game'){ body.innerHTML = stepGameIntro(); }
   else if(step.id === 'final'){ startFinal(lesson); }
   else if(step.id === 'share') body.innerHTML = stepShare(lesson);
@@ -484,6 +484,7 @@ function stepIntro(lesson){
   <div class="lr-panel lr-hook">
     <div class="lr-badge">توقّعي أولًا</div>
     <p class="lr-q">${esc(h.q)}</p>
+    ${h.fig ? `<div class="lr-qfigwrap">${h.fig}</div>` : ''}
     <div class="lr-opts">
       ${h.options.map((o, i) => `<button class="lr-opt ${h.raw ? 'lr-gopt ' : ''}${LS.hook === i ? 'sel' : ''}" data-l="hook" data-i="${i}">${h.raw ? o : optHtml(o)}</button>`).join('')}
     </div>
@@ -503,6 +504,8 @@ function stepExplore(lesson){
   if(ex.kind === 'torque') return exploreTorqueHtml(ex);
   if(ex.kind === 'stability') return exploreStabilityHtml(ex);
   if(ex.kind === 'impulse') return exploreImpulseHtml(ex);
+  if(ex.kind === 'work') return exploreWorkHtml(ex);
+  if(ex.kind === 'machine') return exploreMachineHtml(ex);
   if(ex.kind === 'recoil') return exploreRecoilHtml(ex);
   const ready = LS.simTouched.t && LS.simTouched.m;
   if(ex.kind === 'curve'){
@@ -1142,6 +1145,8 @@ function onInput(e){
   if(e.target.id === 'lr-S'){ setSlide(Number(e.target.value)); return; }
   if(e.target.id === 'lr-rw' || e.target.id === 'lr-rr'){ rotationInput(e.target.id, Number(e.target.value)); return; }
   if(e.target.id === 'lr-tf' || e.target.id === 'lr-tr' || e.target.id === 'lr-ta'){ torqueInput(e.target.id, Number(e.target.value)); return; }
+  if(e.target.id === 'lr-wf' || e.target.id === 'lr-wa'){ workInput(e.target.id, Number(e.target.value)); return; }
+  if(e.target.id === 'lr-mi' || e.target.id === 'lr-me'){ machineInput(e.target.id, Number(e.target.value)); return; }
   if(e.target.id === 'lr-ip' || e.target.id === 'lr-it'){ impulseInput(e.target.id, Number(e.target.value)); return; }
   if(e.target.id === 'lr-cm' || e.target.id === 'lr-cv'){ recoilInput(e.target.id, Number(e.target.value)); return; }
   if(e.target.id === 'lr-sw' || e.target.id === 'lr-st'){ stabilityInput(e.target.id, Number(e.target.value)); return; }
@@ -1594,6 +1599,74 @@ function torqueDraw(){
   const tau = s.F * s.r * Math.sin(a), t = (n) => String(Math.round(n * 10) / 10).replace('.', '٫');
   $('lt-fv').innerHTML = '<bdi dir="ltr">' + s.F + ' N</bdi>'; $('lt-rv').innerHTML = '<bdi dir="ltr">' + t(s.r) + ' m</bdi>'; $('lt-av').innerHTML = '<bdi dir="ltr">' + s.a + '°</bdi>';
   $('lt-t').innerHTML = '<bdi dir="ltr">' + t(tau) + ' N.m</bdi>'; $('lt-bar').style.width = Math.min(100, tau / 100 * 100) + '%';
+}
+
+/* ---------- استكشاف «الشغل» و«الآلة» (فصل 4) ---------- */
+function exploreWorkHtml(ex){
+  const ready = LS.simTouched.t && LS.simTouched.m;
+  return `
+  ${banner('explore', 'استكشاف', 'الخطوة 2')}
+  <div class="lr-panel"><h3 class="lr-h">${esc(ex.title)}</h3>
+    <ol class="lr-list num">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
+  <div class="lr-sim">
+    <svg class="lr-escene" viewBox="0 0 300 150" aria-hidden="true">
+      <line x1="20" y1="120" x2="280" y2="120" stroke="currentColor" stroke-width="1.5" opacity=".5"/>
+      <rect id="lw-box" x="110" y="90" width="44" height="30" rx="5" fill="#f59e0b"/>
+      <path id="lw-f" d="" stroke="#ef4444" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path id="lw-fx" d="" stroke="#22c55e" stroke-width="3" stroke-dasharray="4 3" fill="none"/>
+    </svg>
+    <div class="lr-readout"><div><small>القوة F</small><b id="lw-fv">—</b></div><div><small>الزاوية θ</small><b id="lw-av">—</b></div><div class="wide"><small>الشغل W = F d cos θ  (d = 2 m)</small><b id="lw-w">—</b></div></div>
+    <div class="lr-bars"><div class="lr-barrow"><span>W</span><div class="lr-bar big alt"><i id="lw-bar" style="width:10%"></i></div></div></div>
+    <div class="lr-sim-ctl"><label for="lr-wf">القوة F</label><input type="range" id="lr-wf" min="10" max="50" step="10" value="30"></div>
+    <div class="lr-sim-ctl"><label for="lr-wa">زاوية القوة عن الإزاحة θ</label><input type="range" id="lr-wa" min="0" max="90" step="15" value="0"></div>
+  </div>
+  <div class="lr-note ${ready ? 'show' : ''}" id="lr-take">${ready ? esc(ex.takeaway) : 'غيّري القوة ثم الزاوية لتظهر الخلاصة.'}</div>
+  <button class="btn btn-primary lr-cta" id="lr-explore-next" data-l="next" ${ready ? '' : 'disabled'}>انتقلي إلى الشرح</button>`;
+}
+function startWork(){ LS.esim = {F: 30, a: 0}; workDraw(); }
+function workInput(id, v){
+  const s = LS.esim; if(!s) return;
+  if(id === 'lr-wf'){ s.F = v; LS.simTouched.t = true; } else { s.a = v; LS.simTouched.m = true; }
+  workDraw(); exploreProgress();
+}
+function workDraw(){
+  const s = LS.esim, $ = (i) => document.getElementById(i); if(!s || !$('lw-f')) return;
+  const a = s.a * Math.PI / 180, L = 20 + s.F * 1.4, x0 = 132, y0 = 90, ex = x0 + L * Math.cos(a), ey = y0 - L * Math.sin(a);
+  $('lw-f').setAttribute('d', `M${x0} ${y0}L${ex.toFixed(1)} ${ey.toFixed(1)}`);
+  $('lw-fx').setAttribute('d', `M${x0} ${y0}L${ex.toFixed(1)} ${y0}`);
+  const W = s.F * 2 * Math.cos(a), t = (n) => String(Math.round(n * 10) / 10).replace('.', '٫');
+  $('lw-fv').innerHTML = '<bdi dir="ltr">' + s.F + ' N</bdi>'; $('lw-av').innerHTML = '<bdi dir="ltr">' + s.a + '°</bdi>';
+  $('lw-w').innerHTML = '<bdi dir="ltr">' + t(W) + ' J</bdi>'; $('lw-bar').style.width = Math.max(1, W / 100 * 100) + '%';
+}
+function exploreMachineHtml(ex){
+  const ready = LS.simTouched.t && LS.simTouched.m;
+  return `
+  ${banner('explore', 'استكشاف', 'الخطوة 2')}
+  <div class="lr-panel"><h3 class="lr-h">${esc(ex.title)}</h3>
+    <ol class="lr-list num">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
+  <div class="lr-sim">
+    <svg class="lr-escene" viewBox="0 0 300 150" aria-hidden="true">
+      <polygon points="40,125 260,125 260,60" fill="#cbd5e1"/><rect id="lm-box" x="150" y="80" width="34" height="24" rx="4" fill="#7c5cfc" transform="rotate(-15 167 92)"/>
+    </svg>
+    <div class="lr-readout"><div><small>الشغل المبذول W<sub>i</sub></small><b id="lm-wi">—</b></div><div><small>الشغل الناتج W<sub>o</sub></small><b id="lm-wo">—</b></div><div class="wide"><small>الفائدة الميكانيكية MA = IMA × الكفاءة</small><b id="lm-ma">—</b></div></div>
+    <div class="lr-bars"><div class="lr-barrow"><span>W<sub>o</sub></span><div class="lr-bar big alt"><i id="lm-bar" style="width:10%"></i></div></div></div>
+    <div class="lr-sim-ctl"><label for="lr-mi">الفائدة المثالية IMA</label><input type="range" id="lr-mi" min="2" max="10" step="2" value="4"></div>
+    <div class="lr-sim-ctl"><label for="lr-me">الكفاءة (قلّة الاحتكاك)</label><input type="range" id="lr-me" min="50" max="100" step="10" value="100"></div>
+  </div>
+  <div class="lr-note ${ready ? 'show' : ''}" id="lr-take">${ready ? esc(ex.takeaway) : 'غيّري الفائدة المثالية ثم الكفاءة لتظهر الخلاصة.'}</div>
+  <button class="btn btn-primary lr-cta" id="lr-explore-next" data-l="next" ${ready ? '' : 'disabled'}>انتقلي إلى الشرح</button>`;
+}
+function startMachine(){ LS.esim = {ima: 4, eff: 100}; machineDraw(); }
+function machineInput(id, v){
+  const s = LS.esim; if(!s) return;
+  if(id === 'lr-mi'){ s.ima = v; LS.simTouched.t = true; } else { s.eff = v; LS.simTouched.m = true; }
+  machineDraw(); exploreProgress();
+}
+function machineDraw(){
+  const s = LS.esim, $ = (i) => document.getElementById(i); if(!s || !$('lm-wi')) return;
+  const Wi = 100, Wo = Wi * s.eff / 100, ma = s.ima * s.eff / 100, t = (n) => String(Math.round(n * 10) / 10).replace('.', '٫');
+  $('lm-wi').innerHTML = '<bdi dir="ltr">' + Wi + ' J</bdi>'; $('lm-wo').innerHTML = '<bdi dir="ltr">' + t(Wo) + ' J</bdi>'; $('lm-ma').innerHTML = '<bdi dir="ltr">' + t(ma) + '</bdi>';
+  $('lm-bar').style.width = Wo + '%';
 }
 
 /* ---------- استكشاف «الدفع» و«الارتداد» (فصل 3) ---------- */
