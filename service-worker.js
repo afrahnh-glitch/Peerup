@@ -20,6 +20,7 @@ const PRECACHE_URLS = [
   './content.js',
   './mindmap.js',
   './learn.js',
+  './vendor/gsap.min.js',
   './learn-content.js',
   './firebase-config.js',
   './manifest.webmanifest',

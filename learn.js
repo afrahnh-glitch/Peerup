@@ -38,6 +38,13 @@ const SVG = {
   users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 20c.4-3.6 2.8-5.5 6-5.5s5.6 1.9 6 5.5"/><path d="M16 5.6a3 3 0 0 1 0 5.8"/><path d="M18 14.6c1.8.6 3 2.2 3.3 5.4"/>',
   redo: '<path d="M20 5v5h-5"/><path d="M19 10a7.5 7.5 0 1 0 .5 5"/>',
   next: '<path d="M15 5 8 12l7 7"/>',
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/>',
+  snow: '<path d="M2 12h20M12 2v20"/><path d="m20 16-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/>',
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+  flask: '<path d="M10 2v6L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 8V2"/><path d="M8.5 2h7M7 15h10"/>',
+  trophy: '<path d="M6 4h12v5a6 6 0 0 1-12 0V4Z"/><path d="M6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3M12 15v4M8 21h8"/>',
 };
 const ic = (n, s = 18) => `<svg class="icon" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG[n] || ''}</svg>`;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -48,6 +55,110 @@ const normNum = (s) => {
   if(!/^-?\d*\.?\d+(e[+-]?\d+)?$/i.test(t)) return NaN;
   return Number(t);
 };
+
+/* ---------- حركة (GSAP محلية إن وُجدت، وإلا تنسدل بسلاسة بالـ CSS فقط) ---------- */
+const G = () => (typeof window !== 'undefined' && window.gsap) || null;
+const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function animIn(scope, sel, opts){
+  const g = G(); if(!g || reduced() || !scope) return;
+  try{
+  const items = Array.prototype.slice.call(scope.querySelectorAll(sel || '.lr-banner,.lr-fact,.lr-panel,.lr-example,.lr-sim,.lr-note,.lr-cta,.lr-lesson,.lr-unit-h,.lg'), 0, 14);
+  if(!items.length) return;
+  g.fromTo(items, {y: 16, opacity: 0}, Object.assign({y: 0, opacity: 1, duration: .42, ease: 'power2.out', stagger: .05, clearProps: 'transform,opacity'}, opts || {}));
+  }catch(_e){ /* الحركة تحسين فقط */ }
+}
+function popEl(el){ const g = G(); if(g && el && !reduced()) try{ g.fromTo(el, {scale: .92, opacity: 0}, {scale: 1, opacity: 1, duration: .38, ease: 'back.out(2)', clearProps: 'transform,opacity'}); }catch(_e){} }
+function shakeEl(el){ const g = G(); if(g && el && !reduced()) try{ g.fromTo(el, {x: 0}, {x: 0, keyframes: {x: [-9, 9, -6, 6, 0]}, duration: .4, ease: 'power1.inOut', clearProps: 'transform'}); }catch(_e){} }
+function pulseEl(el){ const g = G(); if(g && el && !reduced()) try{ g.fromTo(el, {scale: 1}, {scale: 1.04, yoyo: true, repeat: 1, duration: .16, ease: 'power1.out', clearProps: 'transform'}); }catch(_e){} }
+function countTo(el, to, suffix){
+  if(!el) return; const g = G();
+  if(!g || reduced()){ el.textContent = to + (suffix || ''); return; }
+  try{ const o = {v: 0};
+  g.to(o, {v: to, duration: .9, ease: 'power2.out', onUpdate: () => { el.textContent = Math.round(o.v) + (suffix || ''); }}); }catch(_e){ el.textContent = to + (suffix || ''); }
+}
+function confetti(){
+  if(reduced()) return;
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99';
+  const W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+  document.body.appendChild(cv);
+  const ctx = cv.getContext('2d'), cols = ['#7C5CFC', '#ffb347', '#3ddc97', '#ff6b4a', '#4aa3ff', '#ec4899'];
+  const ps = Array.from({length: 70}, () => ({x: W / 2 + (Math.random() - .5) * 80, y: H * .55, vx: (Math.random() - .5) * 11, vy: -Math.random() * 13 - 4, s: 5 + Math.random() * 5, c: cols[(Math.random() * cols.length) | 0], r: Math.random() * 6}));
+  const t0 = performance.now();
+  (function f(t){
+    const k = t - t0; ctx.clearRect(0, 0, W, H);
+    ps.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += .2; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.globalAlpha = Math.max(0, 1 - k / 2200); ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s / 1.6); ctx.restore(); });
+    if(k < 2200) requestAnimationFrame(f); else cv.remove();
+  })(t0);
+}
+
+/* ألوان كل خطوة */
+const ACC = {
+  intro: ['#7C5CFC', '#4aa3ff', 'book'], explore: ['#14b8a6', '#4aa3ff', 'flask'],
+  s1: ['#ff6b4a', '#ffb347', 'flame'], s2: ['#f59e0b', '#ef4444', 'therm'], s3: ['#22c55e', '#14b8a6', 'cog'], s4: ['#ec4899', '#7C5CFC', 'shuffle'],
+  game: ['#ff8a3d', '#ff5c6c', 'bolt'], final: ['#7C5CFC', '#ec4899', 'target'], share: ['#4aa3ff', '#7C5CFC', 'users'],
+};
+function setAccent(id){
+  const a = ACC[id] || ACC.intro;
+  if(LS.root){ LS.root.style.setProperty('--a1', a[0]); LS.root.style.setProperty('--a2', a[1]); }
+  return a;
+}
+function banner(id, title, sub){
+  const a = ACC[id] || ACC.intro;
+  return `<div class="lr-banner"><span class="lr-banner-ic">${ic(a[2], 26)}</span><div><small>${esc(sub || '')}</small><b>${esc(title)}</b></div><i class="lr-orb o1"></i><i class="lr-orb o2"></i></div>`;
+}
+
+/* ---------- منحنى التسخين (الشكل 6-10): يُرسم SVG ويُحرَّك ---------- */
+const CV = {x0: 38, x1: 332, y0: 176, y1: 12, Emax: 3300, Tmin: 230, Tmax: 500};
+const cx = (E) => CV.x0 + (E / CV.Emax) * (CV.x1 - CV.x0);
+const cy = (T) => CV.y0 - ((T - CV.Tmin) / (CV.Tmax - CV.Tmin)) * (CV.y0 - CV.y1);
+function curveT(E){
+  if(E <= 61.7) return 243 + 30 * E / 61.7;
+  if(E <= 395.7) return 273;
+  if(E <= 813.7) return 273 + 100 * (E - 395.7) / 418;
+  if(E <= 3073) return 373;
+  return 373 + (E - 3073) / 2.02;
+}
+function curveState(E){
+  if(E < 61.7) return 'جليد يسخن';
+  if(E <= 395.7) return E < 61.8 ? 'جليد' : 'ينصهر: جليد + ماء';
+  if(E < 813.7) return 'ماء يسخن';
+  if(E <= 3073) return E < 813.8 ? 'ماء' : 'يغلي: ماء + بخار';
+  return 'بخار يسخن';
+}
+function curveSvg(interactive){
+  const pts = [[0, 243], [61.7, 273], [395.7, 273], [813.7, 373], [3073, 373], [3300, 485]];
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + cx(p[0]).toFixed(1) + ' ' + cy(p[1]).toFixed(1)).join(' ');
+  const zone = (a, b, c) => `<rect x="${cx(a).toFixed(1)}" y="${CV.y1}" width="${(cx(b) - cx(a)).toFixed(1)}" height="${CV.y0 - CV.y1}" fill="${c}"/>`;
+  const lab = (E, T, t, fill) => `<text x="${cx(E).toFixed(1)}" y="${cy(T).toFixed(1)}" font-size="9" text-anchor="middle" fill="${fill || 'currentColor'}" font-weight="700">${t}</text>`;
+  return `<svg class="lr-curve" viewBox="0 0 340 214" role="img" aria-label="منحنى التسخين: الطاقة المضافة ودرجة الحرارة">
+    ${zone(0, 61.7, 'rgba(74,163,255,.16)')}${zone(61.7, 395.7, 'rgba(20,184,166,.16)')}${zone(395.7, 813.7, 'rgba(124,92,252,.12)')}${zone(813.7, 3073, 'rgba(255,179,71,.2)')}${zone(3073, 3300, 'rgba(255,92,108,.14)')}
+    <line x1="${CV.x0}" y1="${CV.y0}" x2="${CV.x1}" y2="${CV.y0}" stroke="currentColor" opacity=".45"/><line x1="${CV.x0}" y1="${CV.y1}" x2="${CV.x0}" y2="${CV.y0}" stroke="currentColor" opacity=".45"/>
+    <line x1="${CV.x0}" y1="${cy(273).toFixed(1)}" x2="${CV.x1}" y2="${cy(273).toFixed(1)}" stroke="currentColor" opacity=".18" stroke-dasharray="3 3"/>
+    <line x1="${CV.x0}" y1="${cy(373).toFixed(1)}" x2="${CV.x1}" y2="${cy(373).toFixed(1)}" stroke="currentColor" opacity=".18" stroke-dasharray="3 3"/>
+    <text x="${CV.x0 - 4}" y="${cy(273) + 3}" font-size="8" text-anchor="end" fill="currentColor" opacity=".7">273</text>
+    <text x="${CV.x0 - 4}" y="${cy(373) + 3}" font-size="8" text-anchor="end" fill="currentColor" opacity=".7">373</text>
+    <path id="lr-curve-path" d="${d}" fill="none" stroke="url(#lrg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0"/>
+    <defs><linearGradient id="lrg" x1="0" x2="1"><stop offset="0" stop-color="#4aa3ff"/><stop offset=".5" stop-color="#7C5CFC"/><stop offset="1" stop-color="#ff6b4a"/></linearGradient></defs>
+    ${lab(30, 262, 'جليد', '#2b7de0')}${lab(228, 285, 'جليد + ماء', '#0f9d8e')}${lab(605, 340, 'ماء', '#6b4ce0')}${lab(1943, 385, 'ماء + بخار', '#c97d00')}${lab(3190, 440, 'بخار', '#e0394b')}
+    <text x="${(CV.x0 + CV.x1) / 2}" y="206" font-size="9" text-anchor="middle" fill="currentColor" opacity=".7">الطاقة المضافة إلى 1 g (J)</text>
+    <text x="9" y="${(CV.y0 + CV.y1) / 2}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".7" transform="rotate(-90 9 ${(CV.y0 + CV.y1) / 2})">درجة الحرارة (K)</text>
+    ${interactive ? `<circle id="lr-dot" r="6" cx="${cx(0)}" cy="${cy(243)}" fill="#fff" stroke="#ff6b4a" stroke-width="3"/>` : ''}
+  </svg>`;
+}
+function drawCurve(){
+  const p = document.getElementById('lr-curve-path'), g = G();
+  if(p && g && !reduced()) try{ g.fromTo(p, {strokeDashoffset: 1}, {strokeDashoffset: 0, duration: 1.3, ease: 'power2.inOut'}); }catch(_e){}
+}
+function moveDot(E){
+  const d = document.getElementById('lr-dot'); if(!d) return;
+  const T = curveT(E);
+  d.setAttribute('cx', cx(E).toFixed(1)); d.setAttribute('cy', cy(T).toFixed(1));
+  const r1 = document.getElementById('lr-cT'), r2 = document.getElementById('lr-cS'), r3 = document.getElementById('lr-cE');
+  if(r1) r1.textContent = Math.round(T) + ' K';
+  if(r2){ r2.textContent = curveState(E); r2.classList.toggle('flat', (E > 61.7 && E < 395.7) || (E > 813.7 && E < 3073)); }
+  if(r3) r3.textContent = Math.round(E) + ' J';
+}
 
 function allLessons(){ const out = []; UNITS.forEach(u => u.lessons.forEach(l => out.push({unit: u, lesson: l}))); return out; }
 function findLesson(id){ const f = allLessons().find(x => x.lesson.id === id); return f ? f.lesson : null; }
@@ -127,6 +238,11 @@ export function show(view, app, navHtml){
   LS.root.addEventListener('click', onClick);
   LS.root.addEventListener('input', onInput);
   if(view === 'learnLesson') renderStep();
+  else {
+    setAccent('intro'); animIn(LS.root, '.lr-hero,.lr-unit-h,.lr-lesson,.lr-panel,.lr-soon');
+    const b = LS.root.querySelector('.lr-hero .lr-bar>span'), gs = G();
+    if(b && gs && !reduced()){ try{ const w = b.style.width; gs.fromTo(b, {width: '0%'}, {width: w, duration: .9, ease: 'power2.out', delay: .2}); }catch(_e){} }
+  }
 }
 
 function cleanup(){
@@ -218,12 +334,14 @@ function renderStep(){
   renderStepsBar();
   const body = document.getElementById('lr-body');
   if(!body) return;
+  setAccent(step.id);
   if(step.id === 'intro') body.innerHTML = stepIntro(lesson);
-  else if(step.id === 'explore'){ body.innerHTML = stepExplore(lesson); startSim(); }
+  else if(step.id === 'explore'){ body.innerHTML = stepExplore(lesson); if(lesson.explore.kind === 'curve') startCurve(); else startSim(); }
   else if(step.id === 'game'){ body.innerHTML = stepGameIntro(); }
   else if(step.id === 'final'){ startFinal(lesson); }
   else if(step.id === 'share') body.innerHTML = stepShare(lesson);
   else { const seg = lesson.segments.find(s => s.id === step.id); startSegment(seg); }
+  if(step.id !== 'final' && !(LS.seg && LS.seg.phase === 'check')) animIn(body);
   window.scrollTo({top: 0});
 }
 async function advance(){
@@ -239,6 +357,7 @@ async function advance(){
 function stepIntro(lesson){
   const h = lesson.hook;
   return `
+  ${banner('intro', lesson.title, 'الدرس ' + lesson.num)}
   <div class="lr-panel">
     <h3 class="lr-h">أهداف الدرس</h3>
     <ul class="lr-list">${lesson.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>
@@ -259,7 +378,22 @@ function stepIntro(lesson){
 function stepExplore(lesson){
   const ex = lesson.explore;
   const ready = LS.simTouched.t && LS.simTouched.m;
+  if(ex.kind === 'curve'){
+    LS.simTouched.m = true;
+    return `
+  ${banner('explore', 'استكشاف', 'الخطوة 2')}
+  <div class="lr-panel"><h3 class="lr-h">${esc(ex.title)}</h3>
+    <ol class="lr-list num">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
+  <div class="lr-sim">
+    ${curveSvg(true)}
+    <div class="lr-readout"><div><small>الطاقة</small><b id="lr-cE">0 J</b></div><div><small>درجة الحرارة</small><b id="lr-cT">243 K</b></div><div class="wide"><small>الحالة</small><b id="lr-cS">جليد يسخن</b></div></div>
+    <div class="lr-sim-ctl"><label for="lr-E">الطاقة المضافة</label><input type="range" id="lr-E" min="0" max="3300" step="5" value="0"></div>
+  </div>
+  <div class="lr-note" id="lr-take"></div>
+  <button class="btn btn-primary lr-cta" id="lr-explore-next" data-l="next" disabled>انتقلي إلى الشرح</button>`;
+  }
   return `
+  ${banner('explore', 'استكشاف', 'الخطوة 2')}
   <div class="lr-panel">
     <h3 class="lr-h">${esc(ex.title)}</h3>
     <ol class="lr-list num">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
@@ -281,6 +415,10 @@ function stepExplore(lesson){
   </div>
   <div class="lr-note ${ready ? 'show' : ''}" id="lr-take">${ready ? esc(ex.takeaway) : 'جرّبي المنزلق وأزرار الكتلة معًا لتظهر الخلاصة.'}</div>
   <button class="btn btn-primary lr-cta" id="lr-explore-next" data-l="next" ${ready ? '' : 'disabled'}>انتقلي إلى الشرح</button>`;
+}
+function startCurve(){
+  drawCurve(); moveDot(0);
+  LS.curveMax = 0;
 }
 function startSim(){
   const cv = document.getElementById('lr-cv');
@@ -337,11 +475,14 @@ function renderSegment(){
   const seg = lesson.segments.find(s => s.id === LS.seg.id);
   const body = document.getElementById('lr-body');
   if(LS.seg.phase === 'read'){
+    const sIdx = lesson.segments.indexOf(seg) + 1;
     body.innerHTML = `
+    ${banner(seg.id, seg.title, 'الجزء ' + sIdx + ' من ' + lesson.segments.length)}
     <div class="lr-panel">
       <div class="lr-ref">${esc(seg.ref)}</div>
-      <h3 class="lr-h">${esc(seg.title)}</h3>
+      ${seg.figure === 'curve' ? `<div class="lr-figure">${curveSvg(false)}</div>` : ''}
       ${seg.cards.map(c => `<div class="lr-fact">${c}</div>`).join('')}
+      ${seg.table ? `<div class="lr-tablewrap"><div class="lr-sub">${esc(seg.table.title)}</div><table class="lr-table2"><thead><tr>${seg.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${seg.table.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
       ${seg.example ? `
       <div class="lr-example">
         <div class="lr-badge">${esc(seg.example.title)}</div>
@@ -351,6 +492,7 @@ function renderSegment(){
       </div>` : ''}
     </div>
     <button class="btn btn-primary lr-cta" data-l="seg-check">اختبري فهمك (${seg.checks.length} أسئلة)</button>`;
+    if(seg.figure === 'curve') drawCurve();
     return;
   }
   if(LS.seg.phase === 'check'){
@@ -362,6 +504,7 @@ function renderSegment(){
       <div id="lr-q"></div>
     </div>`;
     renderQuestion();
+    animIn(body, '.lr-panel');
     return;
   }
   // phase: done
@@ -370,11 +513,13 @@ function renderSegment(){
     ? `<div class="lr-note show"><b>عودة لتوقّعك:</b> ${LS.hook === findLesson(LS.lessonId).hook.best ? 'أصبتِ! ' : 'لا بأس. '}${esc(findLesson(LS.lessonId).hook.reveal)}</div>` : '';
   body.innerHTML = `
   <div class="lr-panel lr-result">
-    <div class="lr-score">${LS.seg.correct} / ${total}</div>
+    <div class="lr-score" id="lr-sc">${LS.seg.correct} / ${total}</div>
     <div>إجابات صحيحة في أسئلة التحقق</div>
   </div>
   ${reveal}
   <button class="btn btn-primary lr-cta" data-l="seg-next">${LS.stepIdx >= stepsOf(lesson).length - 1 ? 'إنهاء' : 'الجزء التالي'}</button>`;
+  animIn(body, '.lr-panel,.lr-note,.lr-cta');
+  if(LS.seg.correct === total) pulseEl(document.getElementById('lr-sc'));
 }
 
 /* ==================================================================
@@ -437,6 +582,13 @@ function renderQuestion(){
     ${qBody(st)}
     ${st.answered ? `<div class="lr-fb ${st.ok ? 'good' : 'bad'}"><b>${st.ok ? 'أحسنتِ!' : 'ليست هذه الإجابة.'}</b> ${q.type === 'num' && !st.ok ? 'الإجابة الصحيحة: ' + esc(String(q.answer)) + ' ' + esc(q.unit) + '. ' : ''}${q.why}</div>
       <button class="btn btn-primary lr-cta" data-l="qnext">${isLastQuestion() ? 'متابعة' : 'السؤال التالي'}</button>` : ''}`;
+  if(!st.shown){ st.shown = true; const g = G(); if(g && !reduced()) try{ g.fromTo(host.querySelectorAll('.lr-opt,.lr-mopt,.lr-numrow'), {y: 10, opacity: 0}, {y: 0, opacity: 1, duration: .3, stagger: .04, ease: 'power2.out', clearProps: 'transform,opacity'}); }catch(_e){} }
+  if(st.answered && !st.fbShown){
+    st.fbShown = true;
+    popEl(host.querySelector('.lr-fb'));
+    if(st.ok) pulseEl(host.querySelector('.lr-opt.right,.lr-ostep.right,.lr-mopt.right'));
+    else shakeEl(host.querySelector('.lr-opt.wrong,.lr-ostep.wrong,.lr-mopt.wrong,.lr-numrow'));
+  }
 }
 function evaluate(st){
   const q = st.q;
@@ -480,6 +632,7 @@ async function questionNext(){
 
 /* ---------- التقييم الختامي ---------- */
 function startFinal(lesson){
+  setAccent('final');
   LS.fin = {list: lesson.final, idx: 0, correct: 0, results: []};
   renderFinalQuestion();
 }
@@ -513,9 +666,10 @@ function renderFinalResult(){
   const lesson = findLesson(LS.lessonId), f = LS.fin, d = f.done;
   const miss = lesson.final.filter(q => d.missed.includes(q.id));
   document.getElementById('lr-body').innerHTML = `
+  ${banner('final', d.passedNow ? 'نتيجة رائعة' : 'نتيجة التقييم', 'الخطوة ' + (LS.stepIdx + 1))}
   <div class="lr-panel lr-result ${d.passedNow ? 'pass' : ''}">
     ${d.passedNow ? `<div class="lr-bigmedal">${ic('medal', 54)}</div><div class="lr-pass">وسام الإتقان</div>` : ''}
-    <div class="lr-score">${d.score}%</div>
+    <div class="lr-score" id="lr-sc">0%</div>
     <div>${f.correct} من ${f.list.length} إجابات صحيحة</div>
     <p class="lr-hint">${d.passedNow ? 'عمل رائع! أتقنتِ الدرس.' : `الإتقان يبدأ من ${PASS_SCORE}%. راجعي النقاط أدناه وأعيدي المحاولة؛ تُحتسب أفضل نتيجة.`}</p>
   </div>
@@ -524,11 +678,15 @@ function renderFinalResult(){
     <button class="btn lr-cta" data-l="retry">${ic('redo', 16)} أعيدي التقييم</button>
     <button class="btn btn-primary lr-cta" data-l="next">متابعة</button>
   </div>`;
+  animIn(document.getElementById('lr-body'), '.lr-banner,.lr-panel,.lr-two');
+  countTo(document.getElementById('lr-sc'), d.score, '%');
+  if(d.passedNow) setTimeout(confetti, 250);
 }
 
 /* ---------- الخطوة الأخيرة: شاركي بطريقتك ---------- */
 function stepShare(lesson){
   return `
+  ${banner('share', 'اشرحيها بطريقتك', 'الخطوة الأخيرة')}
   <div class="lr-panel lr-share">
     <div class="lr-bigmedal">${ic('users', 40)}</div>
     <h3 class="lr-h">اشرحيها بطريقتك</h3>
@@ -546,8 +704,19 @@ const tLabel = (b) => b.u === 'K' ? b.t + ' K' : b.t + '°C';
 const heatColor = (c) => `hsl(${clamp(215 - (c + 30) / 140 * 205, 8, 215)},80%,55%)`;
 function gameAnswer(r){ const a = cOf(r.a), b = cOf(r.b); return a === b ? 'eq' : (a < b ? 'a' : 'b'); }
 
+function gameOf(){ return findLesson(LS.lessonId).game || {type: 'direct', title: 'وجّهي الطاقة'}; }
 function stepGameIntro(){
   const r = (LS.progress[LS.lessonId] || {}).gameScore || 0;
+  if(gameOf().type === 'melt'){
+    return `
+  <div class="lg lm lg-intro">
+    <div class="lg-title">${ic('flame', 26)}<span>${esc(gameOf().title)}</span></div>
+    <p>مصهر مختبر يعمل بدقة! لديكِ مادة وكتلتها وحرارتها الكامنة. احسبي <b>Q = m H</b> ثم اضبطي منزلق الطاقة على القيمة التي تنهي الانصهار (أو التبخر) تمامًا، ثم شغّلي المصهر.</p>
+    <ul class="lg-rules"><li>10 جولات، لكل جولة حتى 10 نقاط.</li><li>خطأ حتى 3% = 10 نقاط، وحتى 10% = 5 نقاط.</li><li>إن نقصت الطاقة لم تنتهِ العملية، وإن زادت ارتفعت الحرارة بعد التحول.</li></ul>
+    ${r ? `<div class="lr-chip">أفضل نتيجة لك: ${r}/100</div>` : ''}
+    <button class="btn btn-primary lr-cta" data-l="game-start">ابدئي التشغيل</button>
+  </div>`;
+  }
   return `
   <div class="lg lg-intro">
     <div class="lg-title">${ic('bolt', 26)}<span>وجّهي الطاقة</span></div>
@@ -576,15 +745,107 @@ function bodyHtml(b, side){
   </button>`;
 }
 function startGame(){
+  if(gameOf().type === 'melt'){ LS.game = {type: 'melt', i: 0, score: 0, correct: 0, locked: false, timer: 0}; renderMelt(); return; }
   LS.game = {i: 0, score: 0, correct: 0, combo: 0, locked: false, timer: 0};
   renderRound();
+}
+
+/* ---------- لعبة «اضبطي المصهر» (الدرس 6-2): هوية الفرن الحراري ---------- */
+const SUP = {'-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹'};
+function sci(v){
+  const e = Math.floor(Math.log10(v)), m = v / Math.pow(10, e);
+  return String(Number(m.toFixed(2))) + '×10' + String(e).split('').map(c => SUP[c]).join('');
+}
+const kJ = (j) => (j / 1000).toFixed(j >= 1e5 ? 0 : 1).replace(/\.0$/, '');
+function meltRound(){ return gameOf().rounds[LS.game.i]; }
+function crucibleSvg(r){
+  const c = r.proc === 'fuse' ? ['#9fd8ff', '#ff9d4d'] : ['#4aa3ff', 'rgba(255,255,255,.6)'];
+  return `<svg class="lm-svg" viewBox="0 0 200 170" aria-hidden="true">
+    <defs><clipPath id="lm-clip"><path d="M40 34h120l-12 84a16 16 0 0 1-16 14H68a16 16 0 0 1-16-14L40 34Z"/></clipPath>
+      <linearGradient id="lm-fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5c1a"/><stop offset="1" stop-color="#ffd166"/></linearGradient></defs>
+    <path class="lm-flame" d="M70 168c-8-10 2-18-2-28 10 4 12 12 12 16 4-8 4-14 2-22 12 8 14 22 8 34Z" fill="url(#lm-fl)"/>
+    <path class="lm-flame f2" d="M112 168c-6-9 2-15-1-24 8 3 10 10 9 14 3-6 3-10 2-16 9 7 10 18 5 26Z" fill="url(#lm-fl)"/>
+    <g clip-path="url(#lm-clip)"><rect x="30" y="34" width="140" height="100" fill="rgba(255,255,255,.06)"/>
+      <rect id="lm-liq" x="30" y="132" width="140" height="0" fill="${c[1]}"/><rect id="lm-sol" x="30" y="40" width="140" height="92" fill="${c[0]}"/></g>
+    <path d="M40 34h120l-12 84a16 16 0 0 1-16 14H68a16 16 0 0 1-16-14L40 34Z" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3"/>
+    <text id="lm-temp" x="100" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="#ffd166" style="direction:ltr;unicode-bidi:plaintext">${r.proc === 'fuse' ? '273 K' : '373 K'}</text></svg>`;
+}
+function renderMelt(){
+  const g = LS.game, r = meltRound(), target = r.mass * r.H, max = target * 2, step = target / 100;
+  g.target = target; g.step = step; g.Q = 0; g.locked = false; g.ran = false;
+  const procName = r.proc === 'fuse' ? 'انصهار' : 'تبخر', Hn = r.proc === 'fuse' ? 'H<sub>f</sub>' : 'H<sub>v</sub>';
+  document.getElementById('lr-body').innerHTML = `
+  <div class="lg lm">
+    <div class="lg-top"><span>الجولة <bdi dir="ltr">${g.i + 1}/${gameOf().rounds.length}</bdi></span><span>${g.score} نقطة</span></div>
+    ${crucibleSvg(r)}
+    <div class="lm-info"><b>${esc(r.mat)}</b> · الكتلة <b>${String(r.mass).replace('.', '٫')} kg</b> · ${procName} عند درجة ثابتة<br><bdi dir="ltr">${Hn} = <b>${sci(r.H)} J/kg</b></bdi></div>
+    <div class="lm-q">كم كيلوجول تلزم لإنهاء ${procName} المادة كلها بالضبط؟</div>
+    <div class="lm-read"><b id="lm-val">0</b><small>kJ</small></div>
+    <div class="lm-ctl"><button class="lm-step" data-l="m-fine" data-d="-1" aria-label="أنقصي">−</button>
+      <input type="range" id="lr-M" min="0" max="${max}" step="${step}" value="0"><button class="lm-step" data-l="m-fine" data-d="1" aria-label="زيدي">+</button></div>
+    <button class="btn btn-primary lr-cta" data-l="m-run">شغّلي المصهر</button>
+    <div class="lg-msg" id="lg-msg"></div>
+  </div>`;
+  animIn(document.getElementById('lr-body'), '.lm-info,.lm-q,.lm-read,.lm-ctl,.lr-cta');
+}
+function setMeltQ(q){
+  const g = LS.game; if(!g || g.locked) return;
+  g.Q = Math.max(0, Math.min(g.target * 2, q));
+  const inp = document.getElementById('lr-M'); if(inp) inp.value = g.Q;
+  const v = document.getElementById('lm-val'); if(v) v.textContent = kJ(g.Q);
+}
+function runMelt(){
+  const g = LS.game; if(!g || g.locked) return;
+  g.locked = true;
+  const r = meltRound(), p = Math.min(1, g.Q / g.target), over = g.Q > g.target;
+  const sol = document.getElementById('lm-sol'), liq = document.getElementById('lm-liq'), tmp = document.getElementById('lm-temp');
+  const paint = (k) => {
+    const tot = 92 * 0.95, hl = tot * k, hs = tot - hl;
+    liq.setAttribute('y', 132 - hl); liq.setAttribute('height', hl);
+    sol.setAttribute('y', 132 - hl - hs); sol.setAttribute('height', hs);
+  };
+  const done = () => {
+    if(over && tmp){ tmp.textContent = 'الحرارة ترتفع ↑'; tmp.setAttribute('fill', '#ff5c6c'); }
+    const err = Math.abs(g.Q - g.target) / g.target;
+    const pts = err <= .03 ? 10 : err <= .1 ? 5 : 0;
+    g.score += pts; if(pts) g.correct++;
+    const calc = `Q = m H = ${String(r.mass).replace('.', '٫')} × ${sci(r.H)} = <b dir="ltr">${sci(g.target)} J</b> ≈ ${kJ(g.target)} kJ`;
+    const msg = document.getElementById('lg-msg');
+    const head = pts === 10 ? 'ضبط دقيق!' : pts === 5 ? 'قريب جدًا.' : (over ? 'زادت الطاقة كثيرًا.' : 'لم تكتمل العملية.');
+    const note = pts === 10 ? '' : (over ? 'تحوّلت المادة كلها وارتفعت الحرارة بعد ذلك.' : 'بقي جزء من المادة دون تحوّل (' + Math.round((1 - p) * 100) + '%).');
+    msg.className = 'lg-msg ' + (pts ? 'good' : 'bad');
+    msg.innerHTML = `<b>${head}</b> ${note}<br>${calc}<br>+${pts} نقطة
+      <button class="btn btn-primary lr-cta" data-l="m-next">${g.i >= gameOf().rounds.length - 1 ? 'عرض النتيجة' : 'الجولة التالية'}</button>`;
+    popEl(msg);
+  };
+  const gs = G();
+  let animated = false;
+  if(gs && !reduced()){ try{ const o = {k: 0}; gs.to(o, {k: p, duration: 1.4, ease: 'power1.inOut', onUpdate: () => paint(o.k), onComplete: done}); animated = true; }catch(_e){} }
+  if(!animated){ paint(p); done(); }
+}
+async function meltNext(){
+  const g = LS.game;
+  if(g.i < gameOf().rounds.length - 1){ g.i++; renderMelt(); return; }
+  const prev = (LS.progress[LS.lessonId] || {}).gameScore || 0;
+  await persist(LS.lessonId, {gameScore: Math.max(prev, g.score)});
+  const stars = g.score >= 90 ? 3 : g.score >= 60 ? 2 : g.score >= 30 ? 1 : 0;
+  document.getElementById('lr-body').innerHTML = `
+  <div class="lg lm lg-intro">
+    <div class="lg-title">${ic('flame', 26)}<span>انتهى التشغيل</span></div>
+    <div class="lg-stars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}">${ic('star', 34)}</span>`).join('')}</div>
+    <div class="lg-final"><span id="lg-fs">0</span><small>/100</small></div>
+    <p>${g.correct} جولات دقيقة من ${gameOf().rounds.length}. تذكري: Q = m H، والتبخر يحتاج طاقة أكبر بكثير من الانصهار.</p>
+    <div class="lr-two"><button class="btn lr-cta" data-l="game-start">${ic('redo', 16)} العبي مجددًا</button><button class="btn btn-primary lr-cta" data-l="next">متابعة</button></div>
+  </div>`;
+  countTo(document.getElementById('lg-fs'), g.score, '');
+  if(g.score >= 80) setTimeout(confetti, 200);
 }
 function renderRound(){
   const g = LS.game, r = GAME_ROUNDS[g.i];
   g.locked = false;
   document.getElementById('lr-body').innerHTML = `
   <div class="lg">
-    <div class="lg-top"><span>الجولة ${g.i + 1}/${GAME_ROUNDS.length}</span><span>${g.score} نقطة</span>${g.combo >= 2 ? `<span class="lg-combo">سلسلة ×${g.combo}</span>` : ''}</div>
+    <div class="lg-top"><span>الجولة <bdi dir="ltr">${g.i + 1}/${GAME_ROUNDS.length}</bdi></span><span>${g.score} نقطة</span>${g.combo >= 2 ? `<span class="lg-combo">سلسلة ×${g.combo}</span>` : ''}</div>
     <div class="lg-stage" id="lg-stage">
       ${bodyHtml(r.a, 'a')}
       ${bodyHtml(r.b, 'b')}
@@ -710,17 +971,27 @@ function onClick(e){
   if(a === 'mpick'){ LS.q.match[Number(el.dataset.row)] = el.dataset.r; renderQuestion(); return; }
   if(a === 'qnext'){ questionNext(); return; }
   if(a === 'retry'){ startFinal(findLesson(LS.lessonId)); return; }
-  if(a === 'share'){ D.openShare(); return; }
+  if(a === 'share'){ D.openShare(findLesson(LS.lessonId).shareHint); return; }
   if(a === 'finish'){ D.goPath(); return; }
   if(a === 'game-start'){ startGame(); return; }
   if(a === 'game-next'){ gameNext(); return; }
+  if(a === 'm-run'){ runMelt(); return; }
+  if(a === 'm-next'){ meltNext(); return; }
+  if(a === 'm-fine'){ const g = LS.game; setMeltQ(g.Q + Number(el.dataset.d) * g.step); return; }
   if(a === 'dest'){ answerRound(el.dataset.to); return; }
 }
 function onInput(e){
+  if(e.target.id === 'lr-E'){
+    const E = Number(e.target.value); moveDot(E);
+    LS.curveMax = Math.max(LS.curveMax || 0, E);
+    if(LS.curveMax >= 3073){ LS.simTouched.t = true; exploreProgress(); }
+    return;
+  }
   if(e.target.id === 'lr-T' && LS.sim){
     LS.sim.T = Number(e.target.value); updateBars();
     if(LS.sim.T !== 300) LS.simTouched.t = true;
     exploreProgress();
   }
+  if(e.target.id === 'lr-M'){ setMeltQ(Number(e.target.value)); return; }
   if(e.target.id === 'lr-num' && LS.q) LS.q.num = e.target.value;
 }

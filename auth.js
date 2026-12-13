@@ -20,7 +20,6 @@ import {
   attachBookmarkInfo, addBookmark, removeBookmark, fetchBookmarkedPosts,
   fetchAllApprovedPosts, deletePostRelated, deletePostDoc, invalidateActivityCache,
   setAvatar, attachAvatarInfo, fetchAvatarsFor,
-  setSpaceProgress, shareSpaceFact, fetchRecentSpaceFacts,
   submitLandingComment, fetchLandingComments, deleteLandingComment,
   fetchWinnerAnnouncement, setWinnerAnnouncement,
 } from "./content.js";
@@ -79,48 +78,6 @@ function icon(name, size = 20){
    ================================================================== */
 const AVATAR_IDS = ['avatar-01', 'avatar-02', 'avatar-03', 'avatar-04', 'avatar-05', 'avatar-06'];
 
-/* ---------- أسبوع الفضاء: محتوى رحلة الاستكشاف (ميزة موسمية) ---------- */
-const SPACE_QUIZ_BANK = [
-  {
-    q: 'أي كوكب بالمجموعة الشمسية أقرب للشمس؟',
-    options: ['الأرض', 'عطارد', 'الزهرة', 'المريخ'],
-    correct: 1,
-    explain: 'عطارد أقرب كوكب للشمس، ويكمل دورة كاملة حولها خلال 88 يومًا أرضيًا بس.',
-  },
-  {
-    q: 'أي كوكب أكبر كوكب بالمجموعة الشمسية؟',
-    options: ['الأرض', 'زحل', 'المشتري', 'أورانوس'],
-    correct: 2,
-    explain: 'المشتري أكبر الكواكب بفارق كبير، حجمه يكفي يسع أكثر من 1300 كوكب بحجم الأرض.',
-  },
-  {
-    q: 'كم عدد الكواكب بالمجموعة الشمسية؟',
-    options: ['7', '8', '9', '10'],
-    correct: 1,
-    explain: 'ثمانية كواكب بعد ما استُبعد بلوتو من التصنيف سنة 2006 واعتُبر كوكبًا قزمًا.',
-  },
-  {
-    q: 'أي قوة تخلي الكواكب تدور حول الشمس ومتماسكة بمداراتها؟',
-    options: ['الجاذبية', 'المغناطيسية', 'الاحتكاك', 'الضغط الجوي'],
-    correct: 0,
-    explain: 'جاذبية الشمس الهائلة تحني مسار الكواكب باستمرار، فتضل تدور حولها بدل ما تنفلت بخط مستقيم.',
-  },
-  {
-    q: 'ما اسم المجرة اللي تنتمي لها الأرض والمجموعة الشمسية؟',
-    options: ['درب التبانة', 'المرأة المسلسلة', 'العنقاء', 'الدب الأكبر'],
-    correct: 0,
-    explain: 'درب التبانة مجرّتنا، فيها أكثر من 100 مليار نجم، والشمس وحدة منهم بس.',
-  },
-];
-let SPACE_QUIZ = SPACE_QUIZ_BANK[0];
-
-const SPACE_FACTS = [
-  'أشعة الشمس تحتاج حوالي 8 دقائق و20 ثانية عشان توصل للأرض.',
-  'المريخ فيه أكبر بركان بالمجموعة الشمسية، وارتفاعه يقارب 3 أضعاف ارتفاع إفرست.',
-  'يوم واحد على كوكب الزهرة أطول من سنته الكاملة حول الشمس.',
-  'نظام الكواكب الحلقية مو بس لزحل — عطارد والمشتري وأورانوس ونبتون عندهم حلقات أخف بكثير.',
-  'الفضاء مو فاضي تمامًا؛ فيه جزيئات غاز وغبار متناثرة حتى بين النجوم.',
-];
 // profile-like: أي كائن فيه (avatarUrl أو avatarId) و(displayName أو studentName)
 function avatarHtml(obj, size = 44){
   const name = obj.displayName || obj.studentName || '?';
@@ -207,10 +164,6 @@ const state = {
   allStudents: [],
   viewedStudent: null,
   viewedStats: null,
-  spaceStation: 1,
-  spaceQuizAnswer: null,
-  spaceFactIndex: 0,
-  spaceRecentFacts: [],
   landingComments: [],
   showLandingComments: false,
   winner: null,
@@ -683,8 +636,9 @@ Learn.initLearn({
   fs: { doc, setDoc, collection, getDocs, query, where },
   openLesson: (id) => { Learn.openLessonById(id); navigate('learnLesson'); },
   goPath: () => { state.history = []; setState({view: 'learnPath'}); },
-  openShare: () => {
-    const l = (state.lessons || []).find(x => /حرار/.test(x.title || '')) || (state.lessons || [])[0];
+  openShare: (hint) => {
+    let re = /حرار/; try{ re = new RegExp(hint || 'حرار'); }catch(_e){}
+    const l = (state.lessons || []).find(x => re.test(x.title || '')) || (state.lessons || [])[0];
     state.shareLessonId = l ? l.id : '';
     mapDoc = null; attachMode = null; voiceNote = null;
     if(photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
@@ -801,58 +755,6 @@ async function refreshHomeStats(){
   const myStats = await computeStudentPoints(db, state.profile.uid).catch(() => state.myStats);
   setState({myStats});
 }
-function openSpaceJourney(){
-  SPACE_QUIZ = SPACE_QUIZ_BANK[Math.floor(Math.random() * SPACE_QUIZ_BANK.length)];
-  setState({spaceStation: 1, spaceQuizAnswer: null, spaceFactIndex: 0, spaceRecentFacts: []});
-  navigate('spaceJourney');
-}
-async function handleSpaceQuizAnswer(i){
-  if(state.spaceQuizAnswer !== null) return;
-  setState({spaceQuizAnswer: i});
-  // زائرة بدون حساب: تشوف صح/خطأ والتفسير عادي، بس ما فيه نقاط تُحفظ —
-  // مافيه حساب أصلًا نربط فيه هالنقاط.
-  if(i === SPACE_QUIZ.correct && state.profile){
-    try{
-      await setSpaceProgress(db, state.profile.uid, {spaceWeekQuizCorrect: true});
-      const myStats = await computeStudentPoints(db, state.profile.uid).catch(() => state.myStats);
-      setState({myStats});
-    }catch(err){ /* صامت: الإجابة صحيحة محليًا حتى لو فشل حفظ النقاط مؤقتًا */ }
-  }
-}
-async function openSpaceFactsWall(){
-  const spaceRecentFacts = await fetchRecentSpaceFacts(db, 6).catch(() => []);
-  setState({spaceRecentFacts});
-}
-function handleSpaceNextStation(){
-  if(state.spaceStation === 1){ setState({spaceStation: 2}); }
-  else if(state.spaceStation === 2){ setState({spaceStation: 3}); openSpaceFactsWall(); }
-}
-function handleSpaceNextFact(){
-  setState({spaceFactIndex: (state.spaceFactIndex + 1) % SPACE_FACTS.length});
-}
-async function handleSubmitSpaceFact(){
-  const text = document.getElementById('spaceFactInput').value.trim();
-  if(!text){ showToast('اكتبي معلومتك قبل المشاركة'); return; }
-  const loggedIn = !!state.profile;
-  let name = loggedIn ? state.profile.displayName : document.getElementById('spaceFactName').value.trim();
-  if(!loggedIn && !name){ showToast('اكتبي اسمك قبل المشاركة'); return; }
-  setState({loading: true});
-  try{
-    await shareSpaceFact(db, {uid: loggedIn ? state.profile.uid : null, studentName: name, text});
-    if(loggedIn){
-      await setSpaceProgress(db, state.profile.uid, {spaceWeekBadge: true});
-      const myStats = await computeStudentPoints(db, state.profile.uid).catch(() => state.myStats);
-      setState({loading: false, myStats, spaceStation: 'done', profile: {...state.profile, spaceWeekBadge: true}});
-    } else {
-      // زائرة بدون حساب: شكرًا بدون أي نقاط أو شارة مزيّفة ما وراها حساب فعلي
-      setState({loading: false, spaceStation: 'done'});
-    }
-  }catch(err){
-    setState({loading: false});
-    showToast('صار خطأ أثناء المشاركة، حاولي مرة أخرى.');
-  }
-}
-
 async function openAchievements(){
   // لو عندنا نتائج جاهزة (من تسجيل الدخول أو زيارة سابقة) نفتح الصفحة فورًا
   // ونحدّثها بالخلفية، بدل ما نخلّي الطالبة تنتظر.
@@ -1231,16 +1133,7 @@ function viewLanding(){
       <div class="tag">نرتقي معًا</div>
       <div class="landing-flow-tag">افهمي، ساعدي، ارتقي…</div>
       <p class="landing-intro-p landing-intro-p-short">منصة التعلم التشاركي في الفيزياء</p>
-      <a href="#space-week-section" class="btn btn-primary landing-cta-main">استكشفي PeerUp</a>
-    </div>
-
-    <div id="space-week-section"></div>
-    <div class="space-week-card" style="margin:18px 0 12px;">
-      <img src="images/planet.svg" class="space-week-planet" alt="" aria-hidden="true">
-      <img src="images/stars.svg" class="space-week-stars" alt="" aria-hidden="true">
-      <div class="space-week-tag">🌌 أسبوع الفضاء مع PeerUp</div>
-      <div class="space-week-text">كونٌ من المعرفة بانتظارك.. هل أنتِ مستعدة للانطلاق؟</div>
-      <button class="btn space-week-btn" data-action="nav-space-journey">ابدئي المهمة ←</button>
+      <button type="button" class="btn btn-primary landing-cta-main" data-action="nav-role-choice">استكشفي PeerUp</button>
     </div>
 
     ${winnerCardHtml() ? `<div style="margin-bottom:18px;">${winnerCardHtml()}</div>` : ''}
@@ -1346,103 +1239,6 @@ function viewAuthForm(){
         ${state.loading ? 'جارِ التحميل...' : (isSignup ? 'إنشاء الحساب' : 'تسجيل الدخول')}
       </button>
     </form>
-  </div>`;
-}
-
-function spaceStationDot(num, label){
-  const st = state.spaceStation;
-  const status = st === 'done' || num < st ? 'done' : (num === st ? 'current' : 'locked');
-  return `<div class="journey-dot ${status}"><span class="journey-dot-ic">${status === 'done' ? icon('check', 14) : num}</span><span class="journey-dot-label">${label}</span></div>`;
-}
-function fmtMMSS(ms){
-  const total = Math.max(0, Math.round(ms / 1000));
-  const m = Math.floor(total / 60), s = total % 60;
-  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-}
-function viewSpaceJourney(){
-  return `
-  <div class="content-app space-journey-bg">
-    <img src="images/planet.svg" class="journey-bg-planet" alt="" aria-hidden="true">
-    ${pageHead('رحلة PeerUp في الفضاء', 'اكتشفي، فكري، وشاركي معرفتك في رحلة قصيرة بين الكواكب والنجوم.')}
-    <div class="journey-path">
-      ${spaceStationDot(1, 'استكشفي')}
-      <div class="journey-line ${state.spaceStation === 'done' || state.spaceStation > 1 ? 'done' : ''}"></div>
-      ${spaceStationDot(2, 'اكتشفي')}
-      <div class="journey-line ${state.spaceStation === 'done' || state.spaceStation > 2 ? 'done' : ''}"></div>
-      ${spaceStationDot(3, 'شاركي')}
-    </div>
-    ${state.spaceStation === 'done' ? spaceJourneyCompleteHtml()
-      : state.spaceStation === 1 ? spaceStation1Html()
-      : state.spaceStation === 2 ? spaceStation2Html()
-      : spaceStation3Html()}
-  </div>`;
-}
-function spaceStation1Html(){
-  const answered = state.spaceQuizAnswer !== null;
-  return `
-  <div class="journey-station">
-    <h3 class="journey-station-title">🔭 استكشفي</h3>
-    <p class="journey-station-desc">اختبري معرفتك بسؤال قصير عن الفضاء والفيزياء.</p>
-    <div class="quiz-card">
-      <div class="quiz-q">${SPACE_QUIZ.q}</div>
-      ${SPACE_QUIZ.options.map((opt, i) => `
-        <button class="quiz-opt ${answered ? (i === SPACE_QUIZ.correct ? 'correct' : (i === state.spaceQuizAnswer ? 'wrong' : '')) : ''}"
-          data-action="answer-space-quiz" data-i="${i}" ${answered ? 'disabled' : ''}>${opt}</button>`).join('')}
-      ${answered ? `
-      <div class="quiz-feedback ${state.spaceQuizAnswer === SPACE_QUIZ.correct ? 'good' : 'bad'}">
-        ${state.spaceQuizAnswer === SPACE_QUIZ.correct ? 'أحسنتِ! إجابة صحيحة' : `الإجابة الصحيحة: ${SPACE_QUIZ.options[SPACE_QUIZ.correct]}`}
-        <div class="quiz-explain">${SPACE_QUIZ.explain}</div>
-      </div>
-      <button class="btn btn-primary" data-action="space-next-station">التالي ←</button>` : ''}
-    </div>
-  </div>`;
-}
-function spaceStation2Html(){
-  const fact = SPACE_FACTS[state.spaceFactIndex % SPACE_FACTS.length];
-  return `
-  <div class="journey-station">
-    <h3 class="journey-station-title">🪐 اكتشفي</h3>
-    <p class="journey-station-desc">اكتشفي معلومة فضائية قصيرة ومثيرة.</p>
-    <div class="fact-card">
-      <div class="fact-tag">هل تعلمين؟</div>
-      <div class="fact-text">${fact}</div>
-      <button type="button" class="pill-btn" data-action="space-next-fact">معلومة ثانية ${icon('refresh', 13)}</button>
-    </div>
-    <button class="btn btn-primary" style="margin-top:16px;" data-action="space-next-station">التالي ←</button>
-  </div>`;
-}
-function spaceStation3Html(){
-  const loggedIn = !!state.profile;
-  return `
-  <div class="journey-station">
-    <h3 class="journey-station-title">🚀 شاركي</h3>
-    <p class="journey-station-desc">اكتبي معلومة أو حقيقة فضائية تعرفينها وشاركي معرفتك مع زميلاتك.</p>
-    ${!loggedIn ? '<input type="text" id="spaceFactName" class="journey-share-input" placeholder="اسمك" maxlength="40" style="min-height:unset; margin-bottom:10px;">' : ''}
-    <textarea id="spaceFactInput" class="journey-share-input" placeholder="اكتبي معلومتك الفضائية هنا..."></textarea>
-    <button class="btn btn-primary" data-action="submit-space-fact" ${state.loading ? 'disabled' : ''}>${state.loading ? 'جارِ المشاركة...' : 'شاركي معرفتك'}</button>
-    ${state.spaceRecentFacts.length ? `
-    <div class="section-title" style="margin-top:24px;">معلومات شاركتها زميلاتك</div>
-    ${state.spaceRecentFacts.map(f => `<div class="fact-mini"><b>${mmEsc(f.studentName)}:</b> ${mmEsc(f.text)}</div>`).join('')}` : ''}
-  </div>`;
-}
-function spaceJourneyCompleteHtml(){
-  const loggedIn = !!state.profile;
-  const s = state.myStats || {points: 0};
-  return `
-  <div class="journey-complete">
-    <img src="images/rocket.svg" class="journey-complete-rocket" alt="">
-    <h2>أتممتِ المهمة!</h2>
-    <p>المعرفة رحلة… وكل مشاركة تقرّبنا من النجوم.</p>
-    ${loggedIn ? `
-    <div class="points-big">${s.points} PeerPoints</div>
-    <div class="badge-earned-card" style="margin:18px auto 0; max-width:260px;">
-      <img src="images/planet.svg" class="badge-earned-icon" alt="" aria-hidden="true">
-      <div><div class="badge-earned-title">مستكشفة PeerUp</div><div class="badge-earned-sub">تم الحصول عليها</div></div>
-    </div>
-    <button class="btn btn-primary" style="margin-top:20px;" data-action="nav-student-home">رجوع للرئيسية</button>` : `
-    <p style="margin-top:4px;">سجّلي دخولك المرة الجاية عشان تُحفظ نقاطك وتحصلين على شارة «مستكشفة PeerUp».</p>
-    <button class="btn btn-primary" style="margin-top:14px;" data-action="nav-role-choice">تسجيل الدخول</button>
-    <button class="btn" style="margin-top:10px; background:var(--surface); border:1.5px solid var(--border); color:var(--ink);" data-action="back-to-landing-intro">رجوع لصفحة البداية</button>`}
   </div>`;
 }
 
@@ -1560,14 +1356,6 @@ function viewStudentHome(){
         <button class="btn challenge-btn" data-action="nav-challenge-share">أشارك بالتحدي ←</button>
         <button class="challenge-answers-link" data-action="nav-challenge-answers">إجابات الطالبات</button>
       </div>` : ''}
-
-      <div class="space-week-card">
-        <img src="images/planet.svg" class="space-week-planet" alt="" aria-hidden="true">
-        <img src="images/stars.svg" class="space-week-stars" alt="" aria-hidden="true">
-        <div class="space-week-tag">أسبوع الفضاء مع PeerUp</div>
-        <div class="space-week-text">لأن المعرفة رحلة… والفضاء أعظم رحلة.</div>
-        <button class="btn space-week-btn" data-action="nav-space-journey">ابدئي رحلة الاستكشاف ←</button>
-      </div>
 
       ${winnerCardHtml()}
 
@@ -1929,11 +1717,6 @@ function viewAchievements(){
       <div class="stat-mini"><div class="num">${s.helpedCount}</div><div class="lbl">🤝 ساعدتِ طالبات</div></div>
       <div class="stat-mini"><div class="num">${s.likesReceived}</div><div class="lbl">⭐ أفادني</div></div>
     </div>
-    ${p.spaceWeekBadge ? `
-    <div class="badge-earned-card">
-      <img src="images/planet.svg" class="badge-earned-icon" alt="" aria-hidden="true">
-      <div><div class="badge-earned-title">مستكشفة PeerUp</div><div class="badge-earned-sub">تم الحصول عليها</div></div>
-    </div>` : ''}
     <div class="section-title stars-title-row"><img src="images/stars.svg" class="title-stars" alt="">🔥 نجوم PeerUp</div>
     <div class="card" style="background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:4px 12px;">
       ${board.length ? board.map((st,i) => {
@@ -2276,7 +2059,6 @@ function render(){
   if(state.view === 'challengeAnswers'){ app.innerHTML = viewChallengeAnswers() + studentNav(); return; }
   if(state.view === 'savedPosts'){ app.innerHTML = viewSavedPosts() + studentNav(); return; }
   if(state.view === 'aboutStory'){ app.innerHTML = viewAboutStory() + (state.profile ? studentNav() : ''); return; }
-  if(state.view === 'spaceJourney'){ app.innerHTML = viewSpaceJourney() + (state.profile ? studentNav() : ''); return; }
   if(state.view === 'studentsList'){ app.innerHTML = viewStudentsList() + studentNav(); return; }
   if(state.view === 'studentProfile'){ app.innerHTML = viewStudentProfile() + studentNav(); return; }
   if(state.view === 'teacherHome'){ app.innerHTML = viewTeacherHome() + teacherNav(); return; }
@@ -2447,16 +2229,6 @@ document.addEventListener('click', (e) => {
     navigate('aboutStory');
   } else if(action === 'toggle-landing-comments'){
     setState({showLandingComments: true});
-  } else if(action === 'nav-space-journey'){
-    openSpaceJourney();
-  } else if(action === 'answer-space-quiz'){
-    handleSpaceQuizAnswer(Number(el.dataset.i));
-  } else if(action === 'space-next-station'){
-    handleSpaceNextStation();
-  } else if(action === 'space-next-fact'){
-    handleSpaceNextFact();
-  } else if(action === 'submit-space-fact'){
-    handleSubmitSpaceFact();
   } else if(action === 'nav-students-list'){
     openStudentsList();
   } else if(action === 'view-student-profile'){
