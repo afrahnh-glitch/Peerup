@@ -4,7 +4,7 @@ import {
   signOut, onAuthStateChanged, updateProfile
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, serverTimestamp
+  getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs, query, where
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import {
   getStorage, ref, uploadBytes, getDownloadURL, deleteObject
@@ -24,6 +24,7 @@ import {
   submitLandingComment, fetchLandingComments, deleteLandingComment,
   fetchWinnerAnnouncement, setWinnerAnnouncement,
 } from "./content.js";
+import * as Learn from "./learn.js";
 import {
   MindMapEditor, mmSerialize, mmThumbSvg, mmNodeCount, mmSetDefaultTitle, mmEsc, mmNodesLabel,
 } from "./mindmap.js";
@@ -675,6 +676,29 @@ function goBack(){
   const prev = state.history.pop();
   if(prev) setState({view: prev});
   else setState({view: state.profile?.role === 'teacher' ? 'teacherHome' : 'studentHome'});
+}
+/* ---------- مسار التعلم (learn.js) ---------- */
+Learn.initLearn({
+  db, esc: mmEsc, pageHead, showToast, getState: () => state,
+  fs: { doc, setDoc, collection, getDocs, query, where },
+  openLesson: (id) => { Learn.openLessonById(id); navigate('learnLesson'); },
+  goPath: () => { state.history = []; setState({view: 'learnPath'}); },
+  openShare: () => {
+    const l = (state.lessons || []).find(x => /حرار/.test(x.title || '')) || (state.lessons || [])[0];
+    state.shareLessonId = l ? l.id : '';
+    mapDoc = null; attachMode = null; voiceNote = null;
+    if(photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    photoBlob = null; photoPreviewUrl = null;
+    navigate('sharePost');
+  },
+});
+async function openLearnPath(){
+  await Learn.loadProgress();
+  navigate('learnPath');
+}
+async function openLearnTeacher(){
+  await Learn.loadAllProgress();
+  navigate('learnTeacher');
 }
 async function openSubjectLessons(){
   if(!state.subjects.length){ showToast('المحتوى لسه ما تهيّأ من المعلمة.'); return; }
@@ -1514,6 +1538,11 @@ function viewStudentHome(){
           <div class="qa-title">أنقذوني<br>أحتاج مساعدة</div>
         </button>
       </div>
+      <button class="qa-card qa-wide" data-action="nav-learn">
+        <div class="qa-badge" style="background:var(--primary-soft); color:var(--primary);">${icon('rocket', 22)}</div>
+        <div class="qa-title">مسار التعلم<div class="qa-sub">تعلّمي الفيزياء بنفسك: شرح ولعبة وتقييم</div></div>
+        <span class="chev">←</span>
+      </button>
       <button class="qa-card qa-wide" data-action="nav-lessons">
         <div class="qa-badge" style="background:var(--skyblue-soft); color:var(--on-skyblue-soft);">${icon('book', 22)}</div>
         <div class="qa-title">أبي أفهم<div class="qa-sub">شوفي دروس ${subj ? subj.name : 'المادة'}</div></div>
@@ -2047,6 +2076,11 @@ function viewTeacherHome(){
       <div><div class="r-title">تعليقات الزوار</div><div class="r-sub">راجعي آراء الزوار وأخفي غير المناسب</div></div>
       <span class="chev">←</span>
     </button>
+    <button class="role-card" data-action="nav-learn-teacher" style="margin-top:4px;">
+      <div class="badge" style="background:var(--primary-soft); color:var(--primary);">${icon('book',20)}</div>
+      <div><div class="r-title">تقدم مسار التعلم</div><div class="r-sub">من بدأت ومن أتقنت وأصعب الأسئلة</div></div>
+      <span class="chev">←</span>
+    </button>
     <button class="role-card" data-action="nav-winner-admin" style="margin-top:4px;">
       <div class="badge" style="background:var(--primary-soft); color:var(--primary);">${icon('star',20)}</div>
       <div><div class="r-title">إعلان الفائزة بالتحدي</div><div class="r-sub">${state.winner ? 'منشور الآن — اضغطي للتعديل أو الإخفاء' : 'انشري اسم الفائزة في الصفحة الرئيسية'}</div></div>
@@ -2221,6 +2255,8 @@ function render(){
     stopRecording();
     if(mediaStream){ mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
   }
+  if(Learn.isLearnView(state.view)){ Learn.show(state.view, app, state.profile && state.profile.role === 'teacher' ? teacherNav() : studentNav()); return; }
+  Learn.leave();
   if(state.view === 'loading'){
     app.innerHTML = `<div class="content" style="text-align:center; padding-top:80px; color:var(--ink-soft); font-size:13px;">جارِ التحميل...</div>`;
     return;
@@ -2347,6 +2383,10 @@ document.addEventListener('click', (e) => {
     handleRejectPost(el.dataset.id);
   } else if(action === 'delete-post'){
     handleDeletePost(el.dataset.id);
+  } else if(action === 'nav-learn'){
+    openLearnPath();
+  } else if(action === 'nav-learn-teacher'){
+    openLearnTeacher();
   } else if(action === 'nav-lessons'){
     openSubjectLessons();
   } else if(action === 'nav-lesson'){
