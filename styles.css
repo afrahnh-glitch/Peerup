@@ -1213,3 +1213,15 @@ input{font-family:inherit;}
 .lab-ring .art{width:24px;height:24px;transform:none}
 .lab-ring.lab-art .art{width:34px;height:34px;transform:none}
 @media (prefers-reduced-motion:reduce){.mp-node.current,.mp-node.done,.mp-stars i.on{animation:none}.lr .btn,.lab-resume{transition:none}}
+
+/* ===== الفصل 1: مدار كبلر + قوة الجاذبية + لعبة المنزلق ===== */
+.lk-scene{color:var(--ink)}
+.lr-optimg{display:block;width:100%;max-width:150px;height:auto;border-radius:8px;background:#fff}
+.lg.ls-kep{background:radial-gradient(120% 90% at 50% 0%,#12305c 0%,#1b1550 58%,#0a0b24 100%)}
+.lg.ls-frc{background:radial-gradient(120% 90% at 50% 0%,#3a1f6e 0%,#1d1740 58%,#0d0b25 100%)}
+.ls-kep .lb-text,.ls-frc .lb-text{color:#d9ecff}
+.ls-kep .lb-x{color:#7ee0ff}.ls-frc .lb-x{color:#ffd166}
+.ls-ring{display:block;width:120px;height:120px;margin:6px auto 0;transform:rotate(-90deg)}
+.ls-ring .bg{fill:none;stroke:rgba(255,255,255,.14);stroke-width:9}
+.ls-ring .fg{fill:none;stroke:#7ee0ff;stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .12s linear}
+.ls-frc .ls-ring .fg{stroke:#ffd166}

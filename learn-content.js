@@ -13,6 +13,7 @@
    ================================================================== */
 
 import { U5 } from './learn-content5.js';
+import { U1 } from './learn-content1.js';
 
 export const PASS_SCORE = 80;   // نسبة الإتقان
 
@@ -295,3 +296,4 @@ UNITS[0].boss = {name: 'ملك الحرارة'};
 UNITS[0].bank = BANK;
 // ترتيب المسار: الفصل 5 ثم الفصل 6
 UNITS.unshift(U5);
+UNITS.unshift(U1);

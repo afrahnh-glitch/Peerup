@@ -359,7 +359,7 @@ function viewPath(){
       <div class="mp-hero-t"><b>${done} من ${total} محطات</b><span>${stars} نجمة · ${bosses} زعيم مهزوم</span></div>
     </div>
     ${UNITS.map((u, i) => mpWorld(u, i)).join('')}
-    <div class="mp-soon">${ic('lock', 16)}<span>عوالم الفصول ١–٤ قادمة قريبًا</span></div>
+    <div class="mp-soon">${ic('lock', 16)}<span>عوالم الفصول ٢–٤ قادمة قريبًا</span></div>
   </div>`;
 }
 
@@ -453,7 +453,7 @@ function renderStep(){
   setAccent(step.id);
   if(step.id === 'intro') body.innerHTML = lesson.boss ? bossIntro(lesson) : stepIntro(lesson);
   else if(step.id === 'bossend') body.innerHTML = bossEnd(lesson);
-  else if(step.id === 'explore'){ body.innerHTML = stepExplore(lesson); const k = lesson.explore.kind; if(k === 'curve') startCurve(); else if(k === 'energy') startEnergy(); else if(k === 'conserve') startConserve(); else startSim(); }
+  else if(step.id === 'explore'){ body.innerHTML = stepExplore(lesson); const k = lesson.explore.kind; if(k === 'curve') startCurve(); else if(k === 'energy') startEnergy(); else if(k === 'conserve') startConserve(); else if(k === 'kepler') startKepler(); else if(k === 'gravity') startGravity(); else startSim(); }
   else if(step.id === 'game'){ body.innerHTML = stepGameIntro(); }
   else if(step.id === 'final'){ startFinal(lesson); }
   else if(step.id === 'share') body.innerHTML = stepShare(lesson);
@@ -484,7 +484,7 @@ function stepIntro(lesson){
     <div class="lr-badge">توقّعي أولًا</div>
     <p class="lr-q">${esc(h.q)}</p>
     <div class="lr-opts">
-      ${h.options.map((o, i) => `<button class="lr-opt ${LS.hook === i ? 'sel' : ''}" data-l="hook" data-i="${i}">${esc(o)}</button>`).join('')}
+      ${h.options.map((o, i) => `<button class="lr-opt ${h.raw ? 'lr-gopt ' : ''}${LS.hook === i ? 'sel' : ''}" data-l="hook" data-i="${i}">${h.raw ? o : esc(o)}</button>`).join('')}
     </div>
     <p class="lr-hint">لا توجد درجة على هذا السؤال؛ سنعود إليه بعد الجزء الأول.</p>
   </div>
@@ -496,6 +496,8 @@ function stepExplore(lesson){
   const ex = lesson.explore;
   if(ex.kind === 'energy') return exploreEnergyHtml(ex);
   if(ex.kind === 'conserve') return exploreConserveHtml(ex);
+  if(ex.kind === 'kepler') return exploreKeplerHtml(ex);
+  if(ex.kind === 'gravity') return exploreGravityHtml(ex);
   const ready = LS.simTouched.t && LS.simTouched.m;
   if(ex.kind === 'curve'){
     LS.simTouched.m = true;
@@ -629,7 +631,7 @@ function renderSegment(){
   // phase: done
   const total = seg.checks.length;
   const reveal = (seg.id === 's1' && LS.hook !== null)
-    ? `<div class="lr-note show"><b>عودة لتوقّعك:</b> ${LS.hook === findLesson(LS.lessonId).hook.best ? 'أصبتِ! ' : 'لا بأس. '}${esc(findLesson(LS.lessonId).hook.reveal)}</div>` : '';
+    ? `<div class="lr-note show"><b>عودة لتوقّعك:</b> ${LS.hook === findLesson(LS.lessonId).hook.best ? 'أصبتِ! ' : 'لا بأس. '}${findLesson(LS.lessonId).hook.reveal}</div>` : '';
   body.innerHTML = `
   <div class="lr-panel lr-result">
     <div class="lr-score" id="lr-sc">${LS.seg.correct} / ${total}</div>
@@ -829,6 +831,7 @@ function gameOf(){ return findLesson(LS.lessonId).game || {type: 'direct', title
 function stepGameIntro(){
   if(gameOf().type === 'catch') return catchIntro();
   if(gameOf().type === 'balance') return balanceIntro();
+  if(gameOf().type === 'slide') return slideIntro();
   const r = (LS.progress[LS.lessonId] || {}).gameScore || 0;
   if(gameOf().type === 'melt'){
     return `
@@ -870,6 +873,7 @@ function bodyHtml(b, side){
 function startGame(){
   if(gameOf().type === 'catch'){ startCatch(); return; }
   if(gameOf().type === 'balance'){ startBalance(); return; }
+  if(gameOf().type === 'slide'){ startSlide(); return; }
   if(gameOf().type === 'melt'){ LS.game = {type: 'melt', i: 0, score: 0, correct: 0, locked: false, timer: 0}; renderMelt(); return; }
   LS.game = {i: 0, score: 0, correct: 0, combo: 0, locked: false, timer: 0};
   renderRound();
@@ -1107,6 +1111,9 @@ function onClick(e){
   if(a === 'c-next'){ catchNext(); return; }
   if(a === 'b-check'){ checkBalance(); return; }
   if(a === 'b-next'){ balanceNext(); return; }
+  if(a === 's-check'){ checkSlide(); return; }
+  if(a === 's-next'){ slideNext(); return; }
+  if(a === 's-fine'){ const g = LS.game; setSlide(g.x + Number(el.dataset.d) * gameOf().rounds[g.i].step); return; }
   if(a === 'b-fine'){ const g = LS.game; setBalance(g.x + Number(el.dataset.d) * g.step); return; }
   if(a === 'dest'){ answerRound(el.dataset.to); return; }
 }
@@ -1124,6 +1131,9 @@ function onInput(e){
   }
   if(e.target.id === 'lr-ev' || e.target.id === 'lr-eh' || e.target.id === 'lr-em'){ energyInput(e.target.id, Number(e.target.value)); return; }
   if(e.target.id === 'lr-cp'){ conserveInput(Number(e.target.value)); return; }
+  if(e.target.id === 'lr-ke'){ keplerInput(Number(e.target.value)); return; }
+  if(e.target.id === 'lr-gm1' || e.target.id === 'lr-gm2' || e.target.id === 'lr-gr'){ gravityInput(e.target.id, Number(e.target.value)); return; }
+  if(e.target.id === 'lr-S'){ setSlide(Number(e.target.value)); return; }
   if(e.target.id === 'lr-B'){ setBalance(Number(e.target.value)); return; }
   if(e.target.id === 'lr-M'){ setMeltQ(Number(e.target.value)); return; }
   if(e.target.id === 'lr-num' && LS.q) LS.q.num = e.target.value;
@@ -1387,13 +1397,169 @@ function balanceNext(){
   gameEnd('shuffle', 'انتهى الميزان', g, 'جولات متزنة', 'تذكري: في النظام المعزول الطاقة قبل = الطاقة بعد، وفي الاصطدام عديم المرونة تتحول الطاقة المفقودة إلى حرارية وصوتية.');
 }
 
-/* ---------- شاشة نهاية لعبة (للعبتين الجديدتين) ---------- */
+/* ---------- استكشاف «مدار كبلر» (1-1) ---------- */
+function exploreKeplerHtml(ex){
+  const ready = LS.simTouched.t && LS.simTouched.m;
+  return `
+  ${banner('explore', 'استكشاف', 'الخطوة 2')}
+  <div class="lr-panel"><h3 class="lr-h">${esc(ex.title)}</h3>
+    <ol class="lr-list num">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
+  <div class="lr-sim">
+    <svg class="lr-escene lk-scene" viewBox="0 0 300 250" aria-hidden="true">
+      <ellipse id="lk-orb" cx="150" cy="125" rx="120" ry="80" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 5" opacity=".55"/>
+      <path id="lk-w1" fill="#4a6cf7" opacity=".5"/><path id="lk-w2" fill="#22d3ee" opacity=".45"/>
+      <circle id="lk-sun" cx="150" cy="125" r="11" fill="#ffc83d" stroke="#f59e0b" stroke-width="2"/>
+      <circle id="lk-pl" cx="270" cy="125" r="7" fill="#5b8def" stroke="#1e3a8a" stroke-width="1.6"/>
+    </svg>
+    <div class="lr-readout"><div><small>البعد عن الشمس r</small><b id="lk-r">—</b></div><div><small>السرعة النسبية</small><b id="lk-v">—</b></div></div>
+    <div class="lr-sim-ctl"><label for="lr-ke">استطالة المدار</label><input type="range" id="lr-ke" min="0" max="75" step="1" value="30"></div>
+  </div>
+  <div class="lr-note ${ready ? 'show' : ''}" id="lr-take">${ready ? esc(ex.takeaway) : 'اجعلي المدار أكثر استطالة وراقبي الكوكب لبضع ثوانٍ لتظهر الخلاصة.'}</div>
+  <button class="btn btn-primary lr-cta" id="lr-explore-next" data-l="next" ${ready ? '' : 'disabled'}>انتقلي إلى الشرح</button>`;
+}
+function startKepler(){
+  LS.sim = {kind: 'kepler', e: .3, M: 0, last: 0, raf: 0, t0: 0};
+  const loop = (ts) => {
+    const s = LS.sim; if(!s || s.kind !== 'kepler') return;
+    if(!s.last) s.last = ts; const dt = Math.min(.05, (ts - s.last) / 1000); s.last = ts;
+    // الحركة الوسطى ثابتة، والحركة الفعلية تتغير بحل معادلة كبلر
+    s.M += dt * 1.1; keplerDraw();
+    s.t0 += dt; if(s.t0 > 5 && s.e >= .3){ LS.simTouched.m = true; exploreProgress(); }
+    s.raf = requestAnimationFrame(loop);
+  };
+  keplerDraw(); LS.sim.raf = requestAnimationFrame(loop);
+}
+function keplerInput(v){
+  const s = LS.sim; if(!s) return; s.e = v / 100;
+  if(s.e >= .4){ LS.simTouched.t = true; exploreProgress(); }
+}
+function keplerPos(e, M){
+  let E = M; for(let i = 0; i < 6; i++) E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  return E;
+}
+function keplerDraw(){
+  const s = LS.sim, $ = (i) => document.getElementById(i); if(!s || !$('lk-pl')) return;
+  const a = 120, e = s.e, b = a * Math.sqrt(1 - e * e), c = a * e, cx = 150, cy = 125;
+  const sx = cx + c, P = (E) => [cx + a * Math.cos(E), cy + b * Math.sin(E)];
+  const E = keplerPos(e, s.M), [px, py] = P(E);
+  $('lk-orb').setAttribute('cx', cx); $('lk-orb').setAttribute('rx', a); $('lk-orb').setAttribute('ry', b);
+  $('lk-sun').setAttribute('cx', sx); $('lk-sun').setAttribute('cy', cy);
+  $('lk-pl').setAttribute('cx', px.toFixed(1)); $('lk-pl').setAttribute('cy', py.toFixed(1));
+  const wedge = (M0) => { let d = 'M' + sx.toFixed(1) + ' ' + cy; for(let i = 0; i <= 8; i++){ const [x, y] = P(keplerPos(e, M0 - .55 * (i / 8))); d += 'L' + x.toFixed(1) + ' ' + y.toFixed(1); } return d + 'Z'; };
+  $('lk-w1').setAttribute('d', wedge(s.M)); $('lk-w2').setAttribute('d', wedge(s.M + Math.PI));
+  const r = a * (1 - e * Math.cos(E)), rel = r / a, v = Math.sqrt(Math.max(.01, 2 / rel - 1));
+  $('lk-r').innerHTML = '<bdi dir="ltr">' + rel.toFixed(2) + ' a</bdi>';
+  $('lk-v').innerHTML = '<bdi dir="ltr">×' + v.toFixed(2) + '</bdi>';
+}
+
+/* ---------- استكشاف «قوة الجاذبية» (1-2) ---------- */
+function exploreGravityHtml(ex){
+  const ready = LS.simTouched.t && LS.simTouched.m;
+  return `
+  ${banner('explore', 'استكشاف', 'الخطوة 2')}
+  <div class="lr-panel"><h3 class="lr-h">${esc(ex.title)}</h3>
+    <ol class="lr-list num">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
+  <div class="lr-sim">
+    <svg class="lr-escene" viewBox="0 0 300 120" aria-hidden="true">
+      <line id="lg-l" x1="40" y1="60" x2="160" y2="60" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" opacity=".5"/>
+      <circle id="lg-a" cx="40" cy="60" r="14" fill="#7c5cfc" stroke="#4c1d95" stroke-width="1.6"/>
+      <circle id="lg-b" cx="160" cy="60" r="14" fill="#22d3ee" stroke="#0e7490" stroke-width="1.6"/>
+      <path id="lg-fa" d="" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" fill="none"/><path id="lg-fb" d="" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    </svg>
+    <div class="lr-readout"><div><small>m₁</small><b id="lg-m1v">—</b></div><div><small>m₂</small><b id="lg-m2v">—</b></div><div><small>r</small><b id="lg-rv">—</b></div><div class="wide"><small>القوة F = m₁m₂ / r² (بوحدات نسبية)</small><b id="lg-f">—</b></div></div>
+    <div class="lr-bars"><div class="lr-barrow"><span>F</span><div class="lr-bar big alt"><i id="lg-fbar" style="width:10%"></i></div></div></div>
+    <div class="lr-sim-ctl"><label for="lr-gm1">m₁</label><input type="range" id="lr-gm1" min="1" max="5" step="1" value="1"></div>
+    <div class="lr-sim-ctl"><label for="lr-gm2">m₂</label><input type="range" id="lr-gm2" min="1" max="5" step="1" value="1"></div>
+    <div class="lr-sim-ctl"><label for="lr-gr">المسافة r</label><input type="range" id="lr-gr" min="1" max="6" step="1" value="3"></div>
+  </div>
+  <div class="lr-note ${ready ? 'show' : ''}" id="lr-take">${ready ? esc(ex.takeaway) : 'غيّري المسافة وإحدى الكتلتين على الأقل لتظهر الخلاصة.'}</div>
+  <button class="btn btn-primary lr-cta" id="lr-explore-next" data-l="next" ${ready ? '' : 'disabled'}>انتقلي إلى الشرح</button>`;
+}
+function startGravity(){ LS.esim = {m1: 1, m2: 1, r: 3}; gravityDraw(); }
+function gravityInput(id, v){
+  const s = LS.esim; if(!s) return;
+  if(id === 'lr-gm1'){ s.m1 = v; LS.simTouched.m = true; } else if(id === 'lr-gm2'){ s.m2 = v; LS.simTouched.m = true; } else { s.r = v; LS.simTouched.t = true; }
+  gravityDraw(); exploreProgress();
+}
+function gravityDraw(){
+  const s = LS.esim, $ = (i) => document.getElementById(i); if(!s || !$('lg-a')) return;
+  const F = s.m1 * s.m2 / (s.r * s.r), xa = 30, xb = 30 + s.r * 44, ra = 8 + s.m1 * 3, rb = 8 + s.m2 * 3;
+  $('lg-a').setAttribute('cx', xa); $('lg-a').setAttribute('r', ra); $('lg-b').setAttribute('cx', xb); $('lg-b').setAttribute('r', rb);
+  $('lg-l').setAttribute('x1', xa); $('lg-l').setAttribute('x2', xb);
+  const L = 8 + Math.min(1, F / 25) * 40;
+  $('lg-fa').setAttribute('d', `M${xa + ra + 3} 60h${L}m-6 -5l6 5l-6 5`); $('lg-fb').setAttribute('d', `M${xb - rb - 3} 60h${-L}m6 -5l-6 5l6 5`);
+  const t = (n) => String(Math.round(n * 100) / 100).replace('.', '٫');
+  $('lg-m1v').innerHTML = '<bdi dir="ltr">' + s.m1 + '</bdi>'; $('lg-m2v').innerHTML = '<bdi dir="ltr">' + s.m2 + '</bdi>'; $('lg-rv').innerHTML = '<bdi dir="ltr">' + s.r + '</bdi>';
+  $('lg-f').innerHTML = '<bdi dir="ltr">' + t(F) + '</bdi>';
+  $('lg-fbar').style.width = Math.min(100, F / 25 * 100) + '%';
+}
+
+/* ---------- لعبة «المنزلق» العامة (1-1 «مدار على المقاس» و1-2 «قوة على المقاس») ---------- */
+function slideIntro(){
+  const g = gameOf(), r = (LS.progress[LS.lessonId] || {}).gameScore || 0;
+  return `
+  <div class="lg lb lg-intro ls-${g.theme}">
+    <div class="lg-title">${ic('target', 26)}<span>${esc(g.title)}</span></div>
+    <p>${g.intro}</p>
+    <ul class="lg-rules">${g.rules.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    ${r ? `<div class="lr-chip">أفضل نتيجة لك: ${r}/100</div>` : ''}
+    <button class="btn btn-primary lr-cta" data-l="game-start">ابدئي اللعبة</button>
+  </div>`;
+}
+function startSlide(){ LS.game = {type: 'slide', theme: gameOf().theme, i: 0, score: 0, correct: 0, locked: false, x: 0}; renderSlide(); }
+const fmtN = (n) => String(Math.round(n * 100) / 100).replace('.', '٫');
+function renderSlide(){
+  const g = LS.game, gm = gameOf(), r = gm.rounds[g.i];
+  g.x = r.min; g.locked = false;
+  document.getElementById('lr-body').innerHTML = `
+  <div class="lg lb ls-${gm.theme}">
+    <div class="lg-top"><span>الجولة <bdi dir="ltr">${g.i + 1}/${gm.rounds.length}</bdi></span><span>${g.score} نقطة</span></div>
+    <div class="lb-text">${esc(r.t)}</div>
+    <svg class="ls-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="bg"/><circle id="ls-arc" cx="60" cy="60" r="50" class="fg" stroke-dasharray="314.2" stroke-dashoffset="314.2"/></svg>
+    <div class="lm-q">${esc(r.k)} = <bdi dir="ltr"><b id="ls-x" class="lb-x">${fmtN(r.min)}</b> ${esc(r.unit)}</bdi></div>
+    <div class="lm-ctl"><button class="lm-step" data-l="s-fine" data-d="-1" aria-label="أنقصي">−</button>
+      <input type="range" id="lr-S" min="${r.min}" max="${r.max}" step="${r.step}" value="${r.min}"><button class="lm-step" data-l="s-fine" data-d="1" aria-label="زيدي">+</button></div>
+    <button class="btn btn-primary lr-cta" id="ls-go" data-l="s-check">${gm.theme === 'kep' ? 'ثبّتي المدار' : 'ثبّتي القوة'}</button>
+    <div class="lg-msg" id="lg-msg"></div>
+  </div>`;
+  setSlide(r.min);
+}
+function setSlide(x){
+  const g = LS.game; if(!g || g.locked) return;
+  const r = gameOf().rounds[g.i];
+  g.x = clamp(x, r.min, r.max);
+  const inp = document.getElementById('lr-S'); if(inp) inp.value = g.x;
+  const xe = document.getElementById('ls-x'); if(xe) xe.textContent = fmtN(g.x);
+  const arc = document.getElementById('ls-arc'); if(arc) arc.style.strokeDashoffset = (314.2 * (1 - (g.x - r.min) / (r.max - r.min))).toFixed(1);
+}
+function checkSlide(){
+  const g = LS.game; if(!g || g.locked) return;
+  g.locked = true;
+  const r = gameOf().rounds[g.i], diff = Math.abs(g.x - r.ans);
+  const pts = diff <= r.step * 0.5 + r.ans * 0.02 ? 10 : diff <= Math.max(r.ans * 0.1, r.step * 2) ? 5 : 0;
+  g.score += pts; if(pts === 10) g.correct++;
+  const head = pts === 10 ? 'إصابة دقيقة!' : pts === 5 ? 'قريب جدًا.' : 'ابتعدتِ عن القيمة.';
+  const msg = document.getElementById('lg-msg');
+  msg.className = 'lg-msg ' + (pts ? 'good' : 'bad');
+  msg.innerHTML = `<b>${head}</b><br>${r.calc}<br>الجواب: <b dir="ltr">${fmtN(r.ans)} ${esc(r.unit)}</b> · +${pts} نقطة
+    <button class="btn btn-primary lr-cta" data-l="s-next">${g.i >= gameOf().rounds.length - 1 ? 'عرض النتيجة' : 'الجولة التالية'}</button>`;
+  document.getElementById('ls-go').hidden = true;
+  popEl(msg);
+}
+function slideNext(){
+  const g = LS.game;
+  if(g.i < gameOf().rounds.length - 1){ g.i++; renderSlide(); return; }
+  const kep = gameOf().theme === 'kep';
+  gameEnd('target', 'انتهت اللعبة', g, 'جولات دقيقة', kep ? 'تذكري: T² ∝ r³، فإذا زاد البُعد كثيرًا زاد الزمن الدوري أكثر.' : 'تذكري: F تتناسب مع m₁m₂ وعكسيًا مع r²، وg = F ÷ m.');
+}
+
+/* ---------- شاشة نهاية لعبة (للألعاب الجديدة) ---------- */
 async function gameEnd(icon, title, g, label, tip){
   const prev = (LS.progress[LS.lessonId] || {}).gameScore || 0;
   await persist(LS.lessonId, {gameScore: Math.max(prev, g.score)});
   const stars = g.score >= 90 ? 3 : g.score >= 60 ? 2 : g.score >= 30 ? 1 : 0;
   document.getElementById('lr-body').innerHTML = `
-  <div class="lg lg-intro ${g.type === 'catch' ? 'lc' : 'lb'}">
+  <div class="lg lg-intro ${g.type === 'catch' ? 'lc' : 'lb'}${g.theme ? ' ls-' + g.theme : ''}">
     <div class="lg-title">${ic(icon, 26)}<span>${esc(title)}</span></div>
     <div class="lg-stars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}">${ic('star', 34)}</span>`).join('')}</div>
     <div class="lg-final"><span id="lg-fs">0</span><small>/100</small></div>
