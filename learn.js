@@ -537,7 +537,8 @@ function qBody(st){
     return `<div class="lr-opts">${q.options.map((o, i) => {
       let cls = '';
       if(st.answered){ if(i === q.answer) cls = 'right'; else if(i === st.pick) cls = 'wrong'; }
-      return `<button class="lr-opt ${cls}" data-l="pick" data-i="${i}" ${dis}>${esc(o)}</button>`;
+      const LET = ['أ', 'ب', 'ج', 'د'];
+      return `<button class="lr-opt ${q.rawOptions ? 'lr-gopt' : ''} ${cls}" data-l="pick" data-i="${i}" ${dis}>${q.letters ? `<b class="lr-let">${LET[i]}</b>` : ''}${q.rawOptions ? o : esc(o)}</button>`;
     }).join('')}</div>`;
   }
   if(q.type === 'tf'){
