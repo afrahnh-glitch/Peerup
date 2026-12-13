@@ -18,7 +18,7 @@ import {
   attachLikeInfo, likePost, computeStudentPoints, fetchLeaderboard,
   fetchChallenge, setChallenge, challengeKeyOf, fetchChallengeAnswers, computeTeacherStats, SECTIONS, setSection, computeWeeklyHighlights,
   attachBookmarkInfo, addBookmark, removeBookmark, fetchBookmarkedPosts,
-  fetchAllApprovedPosts, deletePostRelated, deletePostDoc, invalidateActivityCache,
+  fetchAllApprovedPosts, fetchAllChallengeAnswers, isChallengePost, deletePostRelated, deletePostDoc, invalidateActivityCache,
   setAvatar, attachAvatarInfo, fetchAvatarsFor,
   submitLandingComment, fetchLandingComments, deleteLandingComment,
   fetchWinnerAnnouncement, setWinnerAnnouncement,
@@ -737,12 +737,21 @@ async function handleToggleBookmark(postId){
 }
 async function openChallengeAnswers(){
   setState({loading:true});
-  let posts = await fetchChallengeAnswers(db, state.challenge).catch(() => []);
-  posts = await attachLikeInfo(db, posts, state.profile.uid).catch(() => posts);
-  posts = await attachBookmarkInfo(db, posts, state.profile.uid).catch(() => posts);
-  posts = await attachAvatarInfo(db, posts).catch(() => posts);
+  const [cur, all] = await Promise.all([
+    fetchChallengeAnswers(db, state.challenge).catch(() => []),
+    fetchAllChallengeAnswers(db).catch(() => []),
+  ]);
+  const curIds = new Set(cur.map(p => p.id));
+  let prev = all.filter(p => !curIds.has(p.id));
+  let both = [...cur, ...prev];
+  both = await attachLikeInfo(db, both, state.profile.uid).catch(() => both);
+  both = await attachBookmarkInfo(db, both, state.profile.uid).catch(() => both);
+  both = await attachAvatarInfo(db, both).catch(() => both);
+  const byId = new Map(both.map(p => [p.id, p]));
+  const posts = cur.map(p => byId.get(p.id) || p);
+  prev = prev.map(p => byId.get(p.id) || p);
   setState({loading:false});
-  navigate('challengeAnswers', {posts});
+  navigate('challengeAnswers', {posts, prevChallengePosts: prev});
 }
 async function openSavedPosts(){
   setState({loading:true});
@@ -1332,8 +1341,6 @@ function viewStudentHome(){
       <div class="challenge-card">
         <img src="images/rocket.svg" class="challenge-rocket" alt="" aria-hidden="true">
         <div class="challenge-tag">${icon('flame',15)}<span>تحدي الأسبوع</span></div>
-        <div class="challenge-text">${mmEsc(state.challenge.text)}</div>
-        ${(() => { const cl = state.challenge.lessonId && (state.lessons || []).find(l => l.id === state.challenge.lessonId); return cl ? `<div class="challenge-lesson-chip">${icon('book',13)}<span>${mmEsc(cl.title)}</span></div>` : ''; })()}
         <button class="btn challenge-btn" data-action="nav-challenge-share">أشارك بالتحدي ←</button>
         <button class="challenge-answers-link" data-action="nav-challenge-answers">إجابات الطالبات</button>
       </div>` : ''}
@@ -1411,7 +1418,7 @@ let searchPool = null;
 let searchDebounce = null;
 async function ensureSearchPool(){
   if(searchPool) return searchPool;
-  searchPool = await fetchAllApprovedPosts(db).catch(() => []);
+  searchPool = (await fetchAllApprovedPosts(db).catch(() => [])).filter(p => !isChallengePost(p));
   return searchPool;
 }
 async function renderSearchResults(term){
@@ -1812,12 +1819,20 @@ function viewStudentProfile(){
 
 function viewChallengeAnswers(){
   const posts = state.posts || [];
+  const prev = state.prevChallengePosts || [];
+  const groups = new Map();
+  prev.forEach(p => { const k = p.challengeKey || 'old'; if(!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
+  const gTitle = (k) => k === 'old' ? 'تحديات أقدم' : 'تحدٍّ سابق · ' + new Date(Number(k)).toLocaleDateString('ar-SA', {day:'numeric', month:'long'});
   return `
   <div class="content-app">
-    ${pageHead('إجابات تحدي الأسبوع', 'الإجابات اللي اعتمدتها المعلمة')}
+    ${pageHead('إجابات التحدي', 'منفصلة عن شروحات الدروس')}
+    <div class="section-title">${icon('flame',18)}<span>تحدي الأسبوع الحالي</span></div>
     ${state.challenge && state.challenge.text ? `<div class="challenge-banner">${mmEsc(state.challenge.text)}</div>` : ''}
     ${posts.length ? posts.map(postCard).join('') : `
       <div class="empty-state"><span class="emoji">${icon('inbox',30)}</span>لسه ما فيه إجابات معتمدة لهذا التحدي.</div>`}
+    ${[...groups.entries()].map(([k, arr]) => `
+      <div class="section-title" style="margin-top:22px;">${icon('flame',18)}<span>${gTitle(k)}</span></div>
+      ${arr.map(postCard).join('')}`).join('')}
   </div>`;
 }
 function viewSavedPosts(){

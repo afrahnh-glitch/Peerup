@@ -81,6 +81,10 @@ export async function createPost(db, {lessonId, subjectId, studentUid, studentNa
 // ومشاركاتها الشخصية ولو لسه قيد المراجعة. مقسّمة لطلبين منفصلين متوافقين
 // مع قواعد Firestore (طلب واحد فيه فلترين يفشل إذا وجدت مشاركات "قيد
 // المراجعة" لطالبات أخريات بنفس الدرس).
+// مشاركة تحدٍّ (وليست شرحًا للدرس): تحمل وسم التحدي أو عنوان التحدي القديم.
+const CHALLENGE_TITLES = ['تحدي الأسبوع', '🔥 تحدي اليوم'];
+export function isChallengePost(p){ return !!(p && (p.challengeKey || CHALLENGE_TITLES.includes(p.title))); }
+
 export async function fetchPostsForLesson(db, lessonId, uid){
   const approvedQ = query(collection(db, 'posts'),
     where('lessonId', '==', lessonId), where('status', '==', 'approved'));
@@ -90,7 +94,7 @@ export async function fetchPostsForLesson(db, lessonId, uid){
   const map = new Map();
   approvedSnap.docs.forEach(d => map.set(d.id, {id: d.id, ...d.data()}));
   mineSnap.docs.forEach(d => map.set(d.id, {id: d.id, ...d.data()}));
-  return [...map.values()].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+  return [...map.values()].filter(p => !isChallengePost(p)).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
 }
 
 /* ================= المرحلة 3: الأسئلة والإجابات ================= */
@@ -262,6 +266,11 @@ export async function computeStudentPoints(db, uid){
 // وليست بحساب أسبوعي منفصل — تبسيط مقصود بهذي المرحلة.)
 // لكل الشروحات المعتمدة (عبر كل الدروس) — تُستخدم للبحث بالعنوان/النص.
 // فلتر مساواة واحد (status=='approved')، آمن لأي طالبة تطابق أول شرط بالقاعدة.
+// كل إجابات التحديات المعتمدة (الحالي والسابقة) مجمّعة بمفتاح التحدي.
+export async function fetchAllChallengeAnswers(db){
+  const all = await fetchAllApprovedPosts(db);
+  return all.filter(isChallengePost).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+}
 export async function fetchAllApprovedPosts(db){
   const q = query(collection(db, 'posts'), where('status', '==', 'approved'));
   const snap = await getDocs(q);
