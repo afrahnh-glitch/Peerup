@@ -310,7 +310,7 @@ function mpWorld(u, wi){
   const st = unitState(u), items = [];
   u.lessons.forEach((l, i) => {
     const r = LS.progress[l.id], prev = i > 0 ? u.lessons[i - 1] : null;
-    const locked = !!prev && statusOf(prev.id) !== 'done', s = statusOf(l.id);
+    const locked = !LS.progress.diag && !!prev && statusOf(prev.id) !== 'done', s = statusOf(l.id);
     items.push({kind: 'lesson', l, r, locked, state: locked ? 'locked' : s === 'done' ? 'done' : 'current'});
   });
   const br = st.boss;
@@ -329,8 +329,9 @@ function mpWorld(u, wi){
         <button class="btn ${it.locked ? '' : 'btn-primary'} mp-go" data-l="open" data-id="${l.id}" ${it.locked ? 'disabled' : ''}>${it.locked ? 'مقفل' : (r && r.completed ? 'واجهيه مجددًا' : 'واجهي الزعيم')}</button></div>`;
     } else {
       const s = statusOf(l.id);
+      const rec = diagRec() && diagRec().rec === l.id;
       const cta = it.locked ? 'مقفل' : s === 'done' ? 'راجعي المحطة' : s === 'progress' ? 'تابعي' : 'ابدئي المحطة';
-      card = `<div class="mp-card"><div class="mp-ct">${esc(l.title)}</div><div class="mp-cm">${l.minutes} دقيقة · لعبة · تقييم${r && r.completed ? ' · ' + r.finalScore + '%' : ''}</div>
+      card = `<div class="mp-card${rec ? ' rec' : ''}"><div class="mp-ct">${rec ? '<span class="mp-tag">ابدئي من هنا</span>' : ''}${esc(l.title)}</div><div class="mp-cm">${l.minutes} دقيقة · لعبة · تقييم${r && r.completed ? ' · ' + r.finalScore + '%' : ''}</div>
         <button class="btn ${it.locked ? '' : 'btn-primary'} mp-go" data-l="open" data-id="${l.id}" ${it.locked ? 'disabled' : ''}>${cta}</button></div>`;
     }
     const stars = it.kind === 'boss' ? 0 : starsOf(r);
@@ -359,11 +360,78 @@ function viewPath(){
       <div class="mp-ringv"><b>${pct}%</b></div>
       <div class="mp-hero-t"><b>${done} من ${total} محطات</b><span>${stars} نجمة · ${bosses} زعيم مهزوم</span></div>
     </div>
+    ${diagCardHtml()}
     ${UNITS.map((u, i) => mpWorld(u, i)).join('')}
     <div class="mp-soon">${ic('lock', 16)}<span>عوالم جديدة قادمة قريبًا</span></div>
   </div>`;
 }
 
+/* ==================================================================
+   الاختبار التشخيصي + المسار المخصص (يُحفظ في learnProgress باسم {uid}_diag)
+   ================================================================== */
+const DIAG_PER = 3;
+const unitOfQ = (qid) => { const u = UNITS.find(x => (x.bank || []).some(q => q.id === qid)); return u ? u.id : null; };
+function diagRec(){
+  const r = LS.progress.diag; if(!r || !r.completed) return null;
+  const miss = new Set(r.missed || []);
+  const per = UNITS.map(u => {
+    return {u, miss: (r.missed || []).filter(id => unitOfQ(id) === u.id).length};
+  });
+  const rows = per.map(p => {
+    const t = DIAG_PER, c = t - p.miss, lvl = c >= 3 ? 'strong' : c === 2 ? 'mid' : 'weak';
+    return {u: p.u, c, t, lvl};
+  });
+  const order = rows.slice().sort((a, b) => a.c - b.c);
+  const weakest = order[0];
+  const first = weakest.u.lessons[0];
+  return {rows, order, rec: weakest.c >= 3 ? null : first.id, weakest, miss};
+}
+const LVL = {strong: 'قوية', mid: 'تحتاج مراجعة', weak: 'أولوية'};
+function diagCardHtml(){
+  const d = diagRec();
+  if(!d){
+    return `<div class="mp-diag"><div class="mp-dg-ic">${ic('target', 26)}</div><div class="mp-dg-t"><b>اختبار تشخيصي قصير</b><span>${UNITS.length * DIAG_PER} سؤالًا من الفصول كلها لنعرف أين نبدأ</span></div>
+      <button class="btn btn-primary mp-go" data-l="diag-start">ابدئي الاختبار</button></div>`;
+  }
+  return `<div class="mp-diag done"><div class="mp-dg-t"><b>خطتك المخصصة</b><span>${d.rec ? 'نقترح البدء بـ «' + esc(findLesson(d.rec).title) + '»' : 'أداؤك قوي في كل الفصول'}</span></div>
+    <div class="mp-dg-rows">${d.rows.map(r => `<div class="mp-dg-r ${r.lvl}" style="--w1:${r.u.theme[0]}"><i></i><span>${esc(r.u.title)}</span><em>${LVL[r.lvl]} · ${r.c}/${r.t}</em></div>`).join('')}</div>
+    <button class="btn mp-go" data-l="diag-start">${ic('redo', 14)} أعيدي الاختبار</button></div>`;
+}
+function diagStart(){
+  const list = [];
+  UNITS.forEach(u => shuffle(u.bank || []).slice(0, DIAG_PER).forEach(q => list.push(q)));
+  LS.dg = true; setAccent('final');
+  LS.root.innerHTML = `<div class="content-app lr">${D.pageHead('الاختبار التشخيصي', 'يحدد لك نقطة البداية، بلا درجات')}<div id="lr-body"></div></div>`;
+  LS.fin = {list, idx: 0, correct: 0, results: []};
+  renderFinalQuestion();
+}
+async function diagFinish(){
+  const f = LS.fin, p = (D.getState().profile) || {};
+  const missed = f.results.filter(r => !r.ok).map(r => r.id);
+  const prev = LS.progress.diag;
+  const rec = {
+    studentUid: p.uid, studentName: String(p.displayName || '').slice(0, 60), section: String(p.section || ''),
+    unitId: 'diag', lessonId: 'diag', maxStep: 0, checkCorrect: 0, checkTotal: 0, gameScore: 0,
+    finalScore: Math.round(f.correct / f.list.length * 100), finalCorrect: f.correct, finalTotal: f.list.length, missed,
+    attempts: ((prev && prev.attempts) || 0) + 1, mastered: false, completed: true, completedAtMs: Date.now(),
+    createdAtMs: (prev && prev.createdAtMs) || Date.now(), updatedAtMs: Date.now(),
+  };
+  LS.progress.diag = rec;
+  try{ await D.fs.setDoc(D.fs.doc(D.db, 'learnProgress', rec.studentUid + '_diag'), rec); }
+  catch(err){ D.showToast('تعذّر حفظ نتيجة الاختبار على الخادم، لكنها ظاهرة لك الآن.'); }
+  LS.dg = false; LS.fin = null;
+  const d = diagRec();
+  document.getElementById('lr-body').innerHTML = `
+  ${banner('final', 'نتيجتك التشخيصية', rec.finalCorrect + ' من ' + rec.finalTotal)}
+  <div class="lr-panel"><h3 class="lr-h">مستواك في كل فصل</h3>
+    <div class="mp-dg-rows">${d.rows.map(r => `<div class="mp-dg-r ${r.lvl}" style="--w1:${r.u.theme[0]}"><i></i><span>${esc(r.u.title)}</span><em>${LVL[r.lvl]} · ${r.c}/${r.t}</em></div>`).join('')}</div>
+    <p class="lr-hint">${d.rec ? 'نقطة البداية المقترحة: <b>' + esc(findLesson(d.rec).title) + '</b>. وبعد الاختبار تُفتح لك كل المحطات لتتنقلي بينها بحرية.' : 'أداؤك قوي في كل الفصول. جرّبي الزعماء مباشرة.'}</p>
+    <p class="lr-hint">ترتيب المراجعة المقترح: ${d.order.filter(r => r.c < 3).map(r => esc(r.u.title)).join(' ← ') || '—'}</p></div>
+  <div class="lr-two"><button class="btn lr-cta" data-l="diag-start">${ic('redo', 16)} أعيدي الاختبار</button>
+  ${d.rec ? `<button class="btn btn-primary lr-cta" data-l="open" data-id="${d.rec}">ابدئي من هنا</button>` : ''}</div>
+  <button class="btn lr-cta" data-l="diag-map">العودة للخريطة</button>`;
+  animIn(document.getElementById('lr-body'), '.lr-banner,.lr-panel,.lr-two');
+}
 /* ---------- الزعيم ---------- */
 function bossIntro(lesson){
   const rec = LS.progress[lesson.id];
@@ -746,6 +814,7 @@ function submitAnswer(){
 async function questionNext(){
   if(LS.fin){
     if(LS.fin.idx < LS.fin.list.length - 1){ LS.fin.idx++; renderFinalQuestion(); }
+    else if(LS.dg) await diagFinish();
     else await finishFinal();
     return;
   }
@@ -1111,6 +1180,8 @@ function onClick(e){
   if(a === 'retry'){ startFinal(findLesson(LS.lessonId)); return; }
   if(a === 'share'){ D.openShare(findLesson(LS.lessonId).shareHint); return; }
   if(a === 'finish'){ D.goPath(); return; }
+  if(a === 'diag-start'){ diagStart(); return; }
+  if(a === 'diag-map'){ LS.dg = false; LS.root = null; LS.view = null; D.goPath(); return; }
   if(a === 'game-start'){ startGame(); return; }
   if(a === 'game-next'){ gameNext(); return; }
   if(a === 'm-run'){ runMelt(); return; }
