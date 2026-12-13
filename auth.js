@@ -85,7 +85,7 @@ function avatarHtml(obj, size = 44){
   const aid = obj.avatarId || obj.authorAvatarId;
   const style = `width:${size}px; height:${size}px; border-radius:50%; flex-shrink:0; object-fit:cover; display:block;`;
   if(url) return `<img src="${url}" class="avatar-img" alt="" style="${style}">`;
-  if(aid && AVATAR_IDS.includes(aid)) return `<img src="images/${aid}.svg" class="avatar-img" alt="" style="${style}">`;
+  if(aid && AVATAR_IDS.includes(aid)) return `<img src="images/${aid}.webp" class="avatar-img" alt="" loading="lazy" decoding="async" width="${size}" height="${size}" style="${style}">`;
   const fs = Math.round(size * 0.42);
   return `<div class="avatar-fallback" style="${style} display:flex; align-items:center; justify-content:center; font-size:${fs}px;">${(name[0]||'?')}</div>`;
 }
