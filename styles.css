@@ -1048,3 +1048,35 @@ input{font-family:inherit;}
 .lr-gopt{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:var(--ink)}
 .lr-gopt svg{width:100%;max-width:130px;height:auto}
 .lr-let{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--a1);color:#fff;font-size:12px}
+
+/* ---- الفصل 5: أشكال الأسئلة والاستكشاف ---- */
+.lr-qfigwrap{display:flex;justify-content:center;margin:0 0 12px}
+.lr-qfig{width:100%;max-width:230px;height:auto;color:var(--ink);background:rgba(124,92,252,.06);border-radius:14px;padding:6px}
+.lr-escene{display:block;width:100%;max-width:360px;margin:0 auto 8px;color:var(--ink);background:linear-gradient(180deg,rgba(74,163,255,.10),rgba(124,92,252,.05));border-radius:16px}
+.lr-bar.tot>i{background:linear-gradient(90deg,#7C5CFC,#ec4899)}
+.lr-sim-ctl label{display:block;margin-top:8px;font-size:13px}
+.lr-sim-ctl input[type=range]{width:100%}
+
+/* ---- لعبة «التقطي اللحظة»: هوية عدسة/رادار بنفسجي ---- */
+.lc{background:radial-gradient(120% 90% at 50% 0%,#12365e 0%,#0b1d3f 60%,#07122a 100%)}
+.lc .lg-title{color:#7ee0ff}
+.lc-goal{text-align:center;font-weight:700;line-height:1.9;color:#fff;margin:4px 0 6px;font-size:15px}
+.lc-goal b{color:#ffd166}
+.lc-svg{display:block;width:100%;max-width:340px;margin:0 auto;color:#bcd7ff}
+.lc-bars{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0;color:#cfe6ff;font-size:12px}
+.lc-tap{display:block;width:100%;max-width:340px;margin:10px auto 0;border:0;border-radius:99px;padding:18px;font-family:inherit;font-size:22px;font-weight:800;color:#06223f;background:linear-gradient(135deg,#7ee0ff,#4aa3ff);box-shadow:0 0 0 6px rgba(126,224,255,.18),0 8px 22px rgba(74,163,255,.5);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.lc-tap:active{transform:scale(.97)}
+.lc .btn-primary{background:linear-gradient(135deg,#4aa3ff,#7C5CFC)}
+
+/* ---- لعبة «ميزان الطاقة»: هوية ميزان ذهبي ---- */
+.lb{background:radial-gradient(120% 90% at 50% 0%,#3a2a08 0%,#1d1740 60%,#0d0b25 100%)}
+.lb-text{text-align:center;line-height:1.9;font-size:14px;color:#ffe9b8;margin:4px 0}
+.lb-svg{display:block;width:100%;max-width:340px;margin:0 auto}
+.lb-pans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}
+.lb-pan{border-radius:14px;padding:8px;text-align:center;border:1.5px solid rgba(255,255,255,.2)}
+.lb-pan small{display:block;font-size:12px;color:#cfd0ff}.lb-pan b{font-size:20px;font-weight:800;direction:ltr;display:inline-block;color:#fff}
+.lb-pan.a{border-color:#4aa3ff;background:rgba(74,163,255,.14)}.lb-pan.b{border-color:#ff8a3d;background:rgba(255,138,61,.14)}
+.lb-x{color:#ffd166;font-size:26px;font-family:'El Messiri',sans-serif}
+.lb .lm-q{margin:6px 0}
+.lb .btn-primary{background:linear-gradient(135deg,#ffd166,#ff8a3d);color:#3a2200}
+.lc [hidden],.lb [hidden]{display:none!important}

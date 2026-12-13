@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
   './learn.js',
   './vendor/gsap.min.js',
   './learn-content.js',
+  './learn-content5.js',
   './firebase-config.js',
   './manifest.webmanifest',
   './images/logo.png',
