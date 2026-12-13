@@ -1080,3 +1080,91 @@ input{font-family:inherit;}
 .lb .lm-q{margin:6px 0}
 .lb .btn-primary{background:linear-gradient(135deg,#ffd166,#ff8a3d);color:#3a2200}
 .lc [hidden],.lb [hidden]{display:none!important}
+
+/* ==================================================================
+   هوية «المختبر العصري»: الشاشة الرئيسية للطالبة + خريطة الرحلة
+   ================================================================== */
+.hero.hero-lab{
+  background:
+    radial-gradient(180px 120px at 85% 10%, rgba(126,224,255,.28), transparent 65%),
+    radial-gradient(160px 120px at 8% 100%, rgba(236,72,153,.22), transparent 70%),
+    linear-gradient(150deg,#0a0f33 0%,#1b1457 55%,#0f3a6e 120%);
+}
+.hero-lab::before{
+  background-image:
+    linear-gradient(rgba(126,224,255,.09) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(126,224,255,.09) 1px,transparent 1px);
+  background-size:24px 24px;
+  -webkit-mask-image:radial-gradient(120% 100% at 80% 0%,#000 20%,transparent 75%);mask-image:radial-gradient(120% 100% at 80% 0%,#000 20%,transparent 75%);
+}
+.hero-lab::after{display:none}
+.lab-atom{position:absolute!important;left:-30px;top:-26px;width:130px;height:130px;color:rgba(126,224,255,.55);pointer-events:none;opacity:.9}
+.lab-atom .o1{animation:labspin 14s linear infinite;transform-origin:60px 60px}
+.lab-atom .o2{animation:labspin 18s linear infinite reverse}
+.lab-atom .o3{animation:labspin 22s linear infinite}
+.lab-atom .o2,.lab-atom .o3{transform-box:view-box;transform-origin:60px 60px}
+@keyframes labspin{to{transform:rotate(360deg)}}
+.lab-atom .o1{transform-box:view-box}
+.hero-lab .hero-stat{background:rgba(126,224,255,.10);border:1px solid rgba(126,224,255,.2)}
+.hero-lab .hero-stars{opacity:.9}
+
+.lab-resume{width:100%;display:flex;align-items:center;gap:12px;text-align:right;font-family:inherit;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#1b1457,#14509a);border:1px solid rgba(126,224,255,.35);border-radius:20px;padding:12px 14px;margin:-4px 0 14px;
+  box-shadow:0 12px 26px -14px rgba(20,80,154,.7),inset 0 0 0 1px rgba(255,255,255,.04);position:relative;overflow:hidden;touch-action:manipulation}
+.lab-resume::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(126,224,255,.14) 50%,transparent 65%);transform:translateX(-120%);animation:labshine 5s ease-in-out infinite;pointer-events:none}
+@keyframes labshine{55%,100%{transform:translateX(120%)}}
+.lab-ring{position:relative;width:46px;height:46px;flex:none;display:grid;place-items:center;color:#7ee0ff}
+.lab-ring svg{width:46px;height:46px;transform:rotate(-90deg)}
+.lab-ring .bg{fill:none;stroke:rgba(255,255,255,.16);stroke-width:4}.lab-ring .fg{fill:none;stroke:#7ee0ff;stroke-width:4;stroke-linecap:round}
+.lab-ring b{position:absolute;font-size:11px;font-weight:800;color:#fff}
+.lab-rt{display:flex;flex-direction:column;gap:2px;min-width:0}.lab-rt small{font-size:11px;color:#9fd8ff}.lab-rt b{font-size:15px;font-weight:800;line-height:1.5}
+.lab-resume .chev{margin-inline-start:auto;color:#7ee0ff;font-size:18px}
+.lab-resume:active{transform:scale(.985)}
+
+/* ---- خريطة الرحلة ---- */
+.mp-hero{position:relative;display:flex;align-items:center;gap:14px;border-radius:22px;padding:16px;margin-bottom:16px;color:#fff;overflow:hidden;
+  background:radial-gradient(160px 100px at 90% 0%,rgba(126,224,255,.3),transparent 70%),linear-gradient(150deg,#0a0f33,#1b1457 60%,#0f3a6e);box-shadow:0 14px 30px -16px rgba(15,58,110,.7)}
+.mp-hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(126,224,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(126,224,255,.08) 1px,transparent 1px);background-size:22px 22px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70%);mask-image:linear-gradient(90deg,transparent,#000 70%)}
+.mp-ring{width:64px;height:64px;flex:none;transform:rotate(-90deg);position:relative}
+.mp-ring .bg{fill:none;stroke:rgba(255,255,255,.16);stroke-width:6}.mp-ring .fg{fill:none;stroke:#7ee0ff;stroke-width:6;stroke-linecap:round}
+.mp-ringv{position:absolute;width:64px;height:64px;display:grid;place-items:center;right:16px}.mp-ringv b{font-size:14px;font-weight:800}
+.mp-hero-t{position:relative;display:flex;flex-direction:column;gap:3px}.mp-hero-t b{font-size:16px}.mp-hero-t span{font-size:12.5px;color:#9fd8ff}
+
+.mp-world{margin-bottom:26px}
+.mp-wh{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:10px 12px;border-radius:18px;color:#fff;background:linear-gradient(120deg,var(--w1),var(--w2));box-shadow:0 10px 22px -12px var(--w2)}
+.mp-wic{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.2);display:grid;place-items:center;flex:none}
+.mp-wt{font-weight:800;font-size:15.5px}.mp-ws{font-size:11.5px;opacity:.9}
+.mp-wchip{margin-inline-start:auto;background:rgba(255,255,255,.22);border-radius:99px;padding:3px 11px;font-size:12.5px;font-weight:800;direction:ltr}
+
+.mp-track{position:relative}
+.mp-path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mp-path path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.mp-base{stroke:var(--line,rgba(120,120,160,.35));stroke-width:3;stroke-dasharray:2 9}
+.mp-prog{stroke:var(--w1);stroke-width:5;opacity:.9}
+.mp-st{position:relative;display:flex;align-items:flex-start;gap:12px;padding:0 4px}
+.mp-st.l{flex-direction:row-reverse}
+.mp-nodebox{width:76px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:20px}
+.mp-node{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:'El Messiri',sans-serif;font-size:15px;font-weight:800;direction:ltr;
+  background:linear-gradient(135deg,var(--w1),var(--w2));box-shadow:0 8px 18px -8px var(--w2),inset 0 0 0 3px rgba(255,255,255,.28)}
+.mp-node.locked{background:linear-gradient(135deg,#9aa0b8,#7c819c);box-shadow:inset 0 0 0 3px rgba(255,255,255,.2);opacity:.8}
+.mp-node.current::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:3px solid var(--w1);opacity:.55;animation:mpPulse 1.8s ease-out infinite;pointer-events:none}
+@keyframes mpPulse{0%{transform:scale(.88);opacity:.7}100%{transform:scale(1.25);opacity:0}}
+.mp-node.boss{width:74px;height:74px;border-radius:22px;transform:rotate(45deg);background:linear-gradient(135deg,#ff5c6c,#ec4899 60%,#7C5CFC)}
+.mp-node.boss>svg{transform:rotate(-45deg)}
+.mp-node.boss.locked{background:linear-gradient(135deg,#8e8aa8,#6d6a88)}
+.mp-node.boss.done{background:linear-gradient(135deg,#22c55e,#14b8a6)}
+.mp-node.boss.current::after{border-radius:26px}
+.mp-st.boss-row .mp-nodebox{padding-top:16px}
+.mp-stars{display:flex;gap:1px;direction:ltr}.mp-stars i{color:rgba(120,120,160,.4);display:flex}.mp-stars i.on{color:#f5b301;filter:drop-shadow(0 1px 3px rgba(245,179,1,.5))}
+.mp-stars svg{fill:currentColor;stroke:none}
+.mp-card{flex:1;min-width:0;margin-top:10px;background:var(--surface);border:1px solid var(--line,rgba(120,120,160,.2));border-radius:18px;padding:11px 12px;box-shadow:0 8px 20px -14px rgba(23,37,84,.35)}
+.mp-st.locked .mp-card{opacity:.75}
+.mp-ct{font-weight:800;font-size:14px;line-height:1.6;color:var(--ink)}
+.mp-cm{font-size:11.5px;color:var(--ink-soft);margin:2px 0 8px;line-height:1.7}
+.mp-go{width:100%;padding:8px 10px;font-size:13px}
+.mp-tag{display:inline-block;background:linear-gradient(120deg,#ff5c6c,#ec4899);color:#fff;border-radius:99px;font-size:10.5px;font-weight:800;padding:1px 9px;margin-inline-end:6px}
+.mp-card.boss{border-color:rgba(236,72,153,.45)}
+.mp-soon{display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed var(--line,rgba(120,120,160,.4));border-radius:16px;padding:12px;font-size:12.5px;color:var(--ink-soft)}
+.mp-bossp{text-align:center}.mp-bossic{width:84px;height:84px;margin:4px auto 10px;border-radius:26px;transform:rotate(45deg);display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#ff5c6c,#ec4899 60%,#7C5CFC);box-shadow:0 14px 28px -12px #ec4899}
+.mp-bossic svg{transform:rotate(-45deg)}.mp-bossp .lr-list{text-align:right}
+@media (prefers-reduced-motion:reduce){.lab-atom *,.lab-resume::after,.mp-node.current::after{animation:none!important}}

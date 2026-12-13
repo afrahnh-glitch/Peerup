@@ -109,6 +109,9 @@ export const U5 = {
   id: 'u5',
   title: 'الطاقة وحفظها',
   sub: 'الفصل 5 · فيزياء 2',
+  theme: ['#14b8a6', '#4a6cf7'],
+  boss: {name: 'حارس الطاقة'},
+  bank: BANK5,
   lessons: [
     {
       id: 'l5-1',

@@ -1297,15 +1297,18 @@ function weeklyCardsHtml(){
         </div>
       </div>`;
 }
+let learnHomeUid = null;
+const ATOM_SVG = `<svg class="lab-atom" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3"><ellipse cx="60" cy="60" rx="52" ry="19" class="o1"/><ellipse cx="60" cy="60" rx="52" ry="19" class="o2" transform="rotate(60 60 60)"/><ellipse cx="60" cy="60" rx="52" ry="19" class="o3" transform="rotate(120 60 60)"/></g><circle cx="60" cy="60" r="7" fill="#7ee0ff"/><circle cx="112" cy="60" r="4" fill="#ffd166"/></svg>`;
 function viewStudentHome(){
   const p = state.profile || {};
+  if(p.uid && learnHomeUid !== p.uid){ learnHomeUid = p.uid; Learn.loadProgress().then(() => { if(state.view === 'studentHome') render(); }).catch(() => {}); }
   const lessons = state.lessons || [];
   const subj = state.subjects[0];
   const s = state.myStats;
   return `
   <div class="content-home">
-    <div class="hero hero-compact">
-      <img src="images/planet.svg" class="hero-planet" alt="" aria-hidden="true">
+    <div class="hero hero-compact hero-lab">
+      ${ATOM_SVG}
       <img src="images/stars.svg" class="hero-stars" alt="" aria-hidden="true">
       <div class="hero-top">
         <div class="brand-mini"><img src="images/logo-white.png" class="bm-mark" alt="PeerUp"><div class="bm-name">PeerUp</div></div>
@@ -1324,6 +1327,7 @@ function viewStudentHome(){
       </div>` : ''}
     </div>
     <div style="padding:0 18px;">
+      ${Learn.homeCardHtml()}
       <div class="qa-grid">
         <button class="qa-card" data-action="nav-share">
           <div class="qa-badge" style="background:var(--primary-soft); color:var(--primary);">${icon('lightbulb', 22)}</div>
@@ -1336,7 +1340,7 @@ function viewStudentHome(){
       </div>
       <button class="qa-card qa-wide" data-action="nav-learn">
         <div class="qa-badge" style="background:var(--primary-soft); color:var(--primary);">${icon('rocket', 22)}</div>
-        <div class="qa-title">مسار التعلم<div class="qa-sub">تعلّمي الفيزياء بنفسك: شرح ولعبة وتقييم</div></div>
+        <div class="qa-title">خريطة الرحلة<div class="qa-sub">محطات وزعماء: شرح ولعبة وتقييم</div></div>
         <span class="chev">←</span>
       </button>
       <button class="qa-card qa-wide" data-action="nav-lessons">
@@ -2167,6 +2171,8 @@ document.addEventListener('click', (e) => {
     handleDeletePost(el.dataset.id);
   } else if(action === 'nav-learn'){
     openLearnPath();
+  } else if(action === 'nav-learn-resume'){
+    Learn.openLessonById(el.dataset.id); navigate('learnLesson');
   } else if(action === 'nav-learn-teacher'){
     openLearnTeacher();
   } else if(action === 'nav-lessons'){
