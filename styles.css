@@ -1275,3 +1275,12 @@ input{font-family:inherit;}
 .mp-card{transform:translateZ(0);transition:box-shadow .2s}
 .mp-st:active .mp-card{transform:perspective(600px) rotateX(4deg) translateY(2px)}
 @media (prefers-reduced-motion:reduce){.mp-st{transform:none}.mp-node.current{animation:none!important}}
+
+/* ===== وضع الزائرة ===== */
+#guest-bar{position:fixed;top:0;left:0;right:0;z-index:9999;height:36px;display:flex;align-items:center;justify-content:center;gap:10px;background:#1e1b4b;color:#fff;font-size:12.5px;font-weight:700;padding:0 10px}
+#guest-bar button{background:#fbbf24;color:#3b2a00;border:0;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:800;font-family:inherit}
+body.guest-on{padding-top:36px}
+body.guest-on .mp-wh{top:36px}
+.guest-link{display:block;width:100%;margin-top:14px;background:none;border:0;color:var(--primary,#5B3FD8);font-weight:800;font-size:14px;text-decoration:underline;padding:10px;font-family:inherit}
+.guest-hero{background:linear-gradient(135deg,#7c5cfc,#22d3ee);color:#fff;border-radius:20px;padding:16px;margin-bottom:14px}
+.guest-hero h2{margin:0 0 4px;font-size:19px;color:#fff}.guest-hero p{margin:0;font-size:13px;opacity:.95}

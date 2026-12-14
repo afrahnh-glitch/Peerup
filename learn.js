@@ -209,13 +209,16 @@ async function persist(lessonId, patch){
   const lesson = findLesson(lessonId);
   const rec = Object.assign(LS.progress[lessonId] || blankRec(lesson), patch, {updatedAtMs: Date.now()});
   LS.progress[lessonId] = rec;
+  if(LS.guest) return;
   try{
     await D.fs.setDoc(D.fs.doc(D.db, 'learnProgress', rec.studentUid + '_' + lessonId), rec);
   }catch(err){
     if(!LS.saveWarned){ LS.saveWarned = true; D.showToast('تعذّر حفظ تقدمك على الخادم. أكملي، وسنحاول مجددًا لاحقًا.'); }
   }
 }
+export function setGuest(on){ LS.guest = !!on; LS.progress = {}; LS.loaded = false; }
 export async function loadProgress(){
+  if(LS.guest){ LS.progress = LS.progress || {}; return; }
   const uid = D.getState().profile.uid;
   try{
     const snap = await D.fs.getDocs(D.fs.query(D.fs.collection(D.db, 'learnProgress'), D.fs.where('studentUid', '==', uid)));
@@ -451,7 +454,7 @@ async function diagFinish(){
     createdAtMs: (prev && prev.createdAtMs) || Date.now(), updatedAtMs: Date.now(),
   };
   LS.progress.diag = rec;
-  try{ await D.fs.setDoc(D.fs.doc(D.db, 'learnProgress', rec.studentUid + '_diag'), rec); }
+  try{ if(!LS.guest) await D.fs.setDoc(D.fs.doc(D.db, 'learnProgress', rec.studentUid + '_diag'), rec); }
   catch(err){ D.showToast('تعذّر حفظ نتيجة الاختبار على الخادم، لكنها ظاهرة لك الآن.'); }
   LS.dg = false; LS.fin = null;
   const d = diagRec();

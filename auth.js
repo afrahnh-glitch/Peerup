@@ -144,6 +144,7 @@ const state = {
   error: '',
   success: '',
   profile: null,         // {uid, role, displayName, email, points}
+  guest: false,          // وضع الزائرة: تصفّح بلا حفظ
   subjects: [],
   lessons: [],
   currentLesson: null,
@@ -637,6 +638,7 @@ Learn.initLearn({
   openLesson: (id) => { Learn.openLessonById(id); navigate('learnLesson'); },
   goPath: () => { state.history = []; setState({view: 'learnPath'}); },
   openShare: (hint) => {
+    if(state.guest){ showToast('سجّلي الدخول لتشاركي شرحك.'); return; }
     let re = /حرار/; try{ re = new RegExp(hint || 'حرار'); }catch(_e){}
     const l = (state.lessons || []).find(x => re.test(x.title || '')) || (state.lessons || [])[0];
     state.shareLessonId = l ? l.id : '';
@@ -1065,6 +1067,7 @@ async function handleDeletePost(id){
 
 /* ---------- keep session on reload ---------- */
 onAuthStateChanged(auth, async (user) => {
+  if(state.guest) return;
   if(user && state.view === 'loading' && !state.profile){
     await loadProfileAndGo(user.uid);
   } else if(!user && state.view !== 'landing' && state.view !== 'roleChoice' && state.view !== 'authForm'){
@@ -1102,6 +1105,81 @@ function studentNav(){
     <button class="navitem" data-action="nav-share"><span class="nav-raised">${icon('plus', 22)}</span>إضافة</button>
     <button class="navitem ${active('questionsList')}" data-action="nav-questions-list"><span class="ic-wrap">${icon('help')}</span>الأسئلة</button>
     <button class="navitem ${active('achievements')}" data-action="nav-achievements"><span class="ic-wrap">${icon('trophy')}</span>إنجازي</button>
+  </div>`;
+}
+function guestNav(){
+  const active = v => state.view === v ? 'active' : '';
+  return `
+  <div class="bottomnav">
+    <button class="navitem ${active('guestHome')}" data-action="guest-home"><span class="ic-wrap">${icon('home')}</span>الرئيسية</button>
+    <button class="navitem ${active('learnPath')}" data-action="guest-path"><span class="ic-wrap">${icon('book')}</span>المسار</button>
+    <button class="navitem ${active('guestPosts')}" data-action="guest-posts"><span class="ic-wrap">${icon('help')}</span>الشروحات</button>
+    <button class="navitem ${active('challengeAnswers')}" data-action="guest-challenge"><span class="ic-wrap">${icon('trophy')}</span>التحدي</button>
+    <button class="navitem" data-action="guest-exit"><span class="ic-wrap">${icon('plus', 20)}</span>دخول</button>
+  </div>`;
+}
+const navFor = () => state.guest ? guestNav() : studentNav();
+function guestBar(on){
+  let el = document.getElementById('guest-bar');
+  document.body.classList.toggle('guest-on', !!on);
+  if(!on){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'guest-bar'; document.body.appendChild(el); }
+  el.innerHTML = `<span>تتصفحين كزائرة — لن يُحفظ تقدمك</span><button data-action="guest-exit">سجّلي الدخول</button>`;
+}
+function enterGuest(){
+  Learn.setGuest(true); guestBar(true);
+  setState({guest: true, profile: {uid: 'guest', role: 'student', displayName: 'زائرة', guest: true}, history: [], view: 'guestHome'});
+}
+function exitGuest(){
+  Learn.setGuest(false); guestBar(false);
+  setState({guest: false, profile: null, history: []});
+  openLanding();
+}
+async function openGuestPosts(){
+  setState({loading: true});
+  let posts = await fetchAllApprovedPosts(db).catch(() => null);
+  const failed = posts === null; posts = (posts || []).filter(p => !isChallengePost(p)).sort((x, y) => (y.createdAtMs || 0) - (x.createdAtMs || 0)).slice(0, 30);
+  setState({loading: false, guestPosts: posts, guestFailed: failed, view: 'guestPosts'});
+}
+async function openGuestChallenge(){
+  setState({loading: true});
+  const ch = await fetchChallenge(db).catch(() => null);
+  const [cur, all] = await Promise.all([
+    ch ? fetchChallengeAnswers(db, ch).catch(() => []) : Promise.resolve([]),
+    fetchAllChallengeAnswers(db).catch(() => []),
+  ]);
+  const curIds = new Set(cur.map(p => p.id));
+  setState({loading: false, challenge: ch, posts: cur, prevChallengePosts: all.filter(p => !curIds.has(p.id)), view: 'challengeAnswers'});
+}
+function viewGuestHome(){
+  return `
+  <div class="content-app">
+    <div class="guest-hero"><h2>أهلًا بكِ زائرةً في PeerUp</h2><p>جرّبي مسار التعلم وتصفّحي شروحات زميلاتك. لن يُحفظ شيء حتى تسجّلي الدخول.</p></div>
+    ${Learn.homeCardHtml()}
+    <button class="qa-card qa-wide" data-action="guest-path">
+      <div class="qa-badge" style="background:var(--primary-soft); color:var(--primary);">${icon('rocket', 22)}</div>
+      <div class="qa-title">ابدئي مسار التعلم<div class="qa-sub">دروس وألعاب واختبارات بلا حساب</div></div>
+      <span class="chev">←</span>
+    </button>
+    <button class="qa-card qa-wide" data-action="guest-posts">
+      <div class="qa-badge" style="background:var(--skyblue-soft); color:var(--on-skyblue-soft);">${icon('book', 22)}</div>
+      <div class="qa-title">شروحات الطالبات<div class="qa-sub">اقرئي ما شاركته زميلاتك</div></div>
+      <span class="chev">←</span>
+    </button>
+    <button class="qa-card qa-wide" data-action="guest-challenge">
+      <div class="qa-badge" style="background:var(--primary-soft); color:var(--primary);">${icon('trophy', 22)}</div>
+      <div class="qa-title">تحدي الأسبوع<div class="qa-sub">إجابات الطالبات المعتمدة</div></div>
+      <span class="chev">←</span>
+    </button>
+    <button class="btn btn-primary" style="margin-top:14px;" data-action="guest-exit">سجّلي الدخول لحفظ تقدمك</button>
+  </div>`;
+}
+function viewGuestPosts(){
+  const posts = state.guestPosts || [];
+  return `
+  <div class="content-app">
+    ${pageHead('شروحات الطالبات', 'للقراءة فقط — سجّلي الدخول للمشاركة والتفاعل')}
+    ${state.guestFailed ? `<div class="empty-state"><span class="emoji">${icon('inbox',30)}</span>تعذّر تحميل الشروحات الآن. جرّبي لاحقًا أو سجّلي الدخول.</div>` : (posts.length ? posts.map(postCard).join('') : `<div class="empty-state"><span class="emoji">${icon('inbox',30)}</span>لا توجد شروحات معتمدة بعد.</div>`)}
   </div>`;
 }
 function teacherNav(){
@@ -1206,6 +1284,7 @@ function viewRoleChoice(){
       <div class="badge" style="background:var(--primary-soft)">👩🏻‍🏫</div>
       <div><div class="r-title">دخول معلمة</div><div class="r-sub">تحتاجين رمز تفعيل المعلمات</div></div>
     </button>
+    <button class="guest-link" data-action="guest-enter">تصفّحي كزائرة بدون حساب</button>
   </div>`;
 }
 function viewAuthForm(){
@@ -1248,6 +1327,7 @@ function viewAuthForm(){
         ${state.loading ? 'جارِ التحميل...' : (isSignup ? 'إنشاء الحساب' : 'تسجيل الدخول')}
       </button>
     </form>
+    ${isTeacher ? '' : '<button class="guest-link" data-action="guest-enter">أو تصفّحي كزائرة بدون حساب</button>'}
   </div>`;
 }
 
@@ -1467,7 +1547,7 @@ function postCard(p){
     ${p.imageUrl ? `<img src="${p.imageUrl}" class="post-image" alt="صورة الشرح" loading="lazy">` : ''}
     ${p.voiceNote && p.voiceNote.dataUrl ? `<audio controls src="${p.voiceNote.dataUrl}" class="post-audio"></audio>` : ''}
     ${mindMapBlock(p)}
-    ${(!pending || isMine) ? `
+    ${((!pending || isMine) && !state.guest) ? `
     <div style="margin-top:11px; display:flex; gap:8px; flex-wrap:wrap;">
       ${!pending ? `
       <button class="pill-btn ${p.likedByMe?'liked':''}" data-action="like-post" data-id="${p.id}" ${p.likedByMe||isMine?'disabled':''}>
@@ -2048,7 +2128,7 @@ function render(){
     stopRecording();
     if(mediaStream){ mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
   }
-  if(Learn.isLearnView(state.view)){ Learn.show(state.view, app, state.profile && state.profile.role === 'teacher' ? teacherNav() : studentNav()); return; }
+  if(Learn.isLearnView(state.view)){ Learn.show(state.view, app, state.guest ? guestNav() : (state.profile && state.profile.role === 'teacher' ? teacherNav() : studentNav())); return; }
   Learn.leave();
   if(state.view === 'loading'){
     app.innerHTML = `<div class="content" style="text-align:center; padding-top:80px; color:var(--ink-soft); font-size:13px;">جارِ التحميل...</div>`;
@@ -2057,6 +2137,9 @@ function render(){
   if(state.view === 'landing'){ app.innerHTML = viewLanding(); return; }
   if(state.view === 'roleChoice'){ app.innerHTML = viewRoleChoice(); return; }
   if(state.view === 'authForm'){ app.innerHTML = viewAuthForm(); return; }
+  if(state.guest && !['guestHome','guestPosts','challengeAnswers','aboutStory'].includes(state.view)){ state.view = 'guestHome'; }
+  if(state.view === 'guestHome'){ app.innerHTML = viewGuestHome() + guestNav(); return; }
+  if(state.view === 'guestPosts'){ app.innerHTML = viewGuestPosts() + guestNav(); return; }
   if(state.view === 'studentHome'){ app.innerHTML = viewStudentHome() + studentNav(); return; }
   if(state.view === 'subjectLessons'){ app.innerHTML = viewSubjectLessons() + studentNav(); return; }
   if(state.view === 'lessonDetail'){ app.innerHTML = viewLessonDetail() + studentNav(); return; }
@@ -2066,9 +2149,9 @@ function render(){
   if(state.view === 'askQuestion'){ app.innerHTML = viewAskQuestion() + studentNav(); return; }
   if(state.view === 'questionsList'){ app.innerHTML = viewQuestionsList() + studentNav(); return; }
   if(state.view === 'achievements'){ app.innerHTML = viewAchievements() + studentNav(); return; }
-  if(state.view === 'challengeAnswers'){ app.innerHTML = viewChallengeAnswers() + studentNav(); return; }
+  if(state.view === 'challengeAnswers'){ app.innerHTML = viewChallengeAnswers() + navFor(); return; }
   if(state.view === 'savedPosts'){ app.innerHTML = viewSavedPosts() + studentNav(); return; }
-  if(state.view === 'aboutStory'){ app.innerHTML = viewAboutStory() + (state.profile ? studentNav() : ''); return; }
+  if(state.view === 'aboutStory'){ app.innerHTML = viewAboutStory() + (state.profile ? navFor() : ''); return; }
   if(state.view === 'studentsList'){ app.innerHTML = viewStudentsList() + studentNav(); return; }
   if(state.view === 'studentProfile'){ app.innerHTML = viewStudentProfile() + studentNav(); return; }
   if(state.view === 'teacherHome'){ app.innerHTML = viewTeacherHome() + teacherNav(); return; }
@@ -2175,6 +2258,18 @@ document.addEventListener('click', (e) => {
     handleRejectPost(el.dataset.id);
   } else if(action === 'delete-post'){
     handleDeletePost(el.dataset.id);
+  } else if(action === 'guest-enter'){
+    enterGuest();
+  } else if(action === 'guest-exit'){
+    exitGuest();
+  } else if(action === 'guest-home'){
+    state.history = []; setState({view: 'guestHome'});
+  } else if(action === 'guest-path'){
+    openLearnPath();
+  } else if(action === 'guest-posts'){
+    openGuestPosts();
+  } else if(action === 'guest-challenge'){
+    openGuestChallenge();
   } else if(action === 'nav-learn'){
     openLearnPath();
   } else if(action === 'nav-learn-resume'){
