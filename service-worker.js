@@ -10,7 +10,7 @@
    وعند أول تفعيل لنسخة جديدة من هذا الملف تُحدَّث الصفحات المفتوحة مرة وحدة.
    (تغيير CACHE_VERSION مو شرط لكل تحديث بعد الآن؛ يكفي لو غيّرتِ هذا الملف.)
    ================================================================== */
-const CACHE_VERSION = 'peerup-cache-v3';
+const CACHE_VERSION = 'peerup-cache-v4';
 
 const PRECACHE_URLS = [
   './',
@@ -27,6 +27,13 @@ const PRECACHE_URLS = [
   './learn-content2.js',
   './learn-content3.js',
   './learn-content4.js',
+  './fonts.css',
+  './fonts/tajawal-arabic-400-normal.woff2',
+  './fonts/tajawal-arabic-500-normal.woff2',
+  './fonts/tajawal-arabic-700-normal.woff2',
+  './fonts/tajawal-arabic-800-normal.woff2',
+  './fonts/el-messiri-arabic-600-normal.woff2',
+  './fonts/el-messiri-arabic-700-normal.woff2',
   './learn-art.js',
   './firebase-config.js',
   './manifest.webmanifest',
