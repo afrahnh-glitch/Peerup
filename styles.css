@@ -1447,3 +1447,5 @@ body.guest-on .mp-wh{top:36px}
 .hm-artslot[data-art=newton]{will-change:transform;transform:translateX(calc((var(--p,.5) - .5) * -34vw)) translateY(calc((var(--p,.5) - .5) * -30px)) rotate(calc((var(--p,.5) - .5) * -6deg))}
 @media(min-width:900px){.hm-artslot[data-art=newton]{transform:translateX(calc((var(--p,.5) - .5) * 22vw)) translateY(calc((var(--p,.5) - .5) * -40px))}}
 @media (prefers-reduced-motion:reduce){.hm-artslot[data-art=newton]{transform:none !important}}
+
+.forgot-link{display:block;margin:12px auto 0;color:var(--primary);font-weight:700;font-size:14px;text-decoration:underline;background:none;border:0}

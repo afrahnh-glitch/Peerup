@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged, updateProfile
+  signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs, query, where
@@ -1404,6 +1404,7 @@ function viewAuthForm(){
       <button type="submit" class="btn ${isTeacher?'btn-primary':'btn-coral'}" ${state.loading?'disabled':''}>
         ${state.loading ? 'جارِ التحميل...' : (isSignup ? 'إنشاء الحساب' : 'تسجيل الدخول')}
       </button>
+      ${isSignup ? '' : '<button type="button" class="link-btn forgot-link" data-action="forgot-password">نسيتِ كلمة المرور؟</button>'}
     </form>
     ${isTeacher ? '' : '<button class="guest-link" data-action="guest-enter">أو تصفّحي كزائرة بدون حساب</button>'}
   </div>`;
@@ -2337,6 +2338,17 @@ document.addEventListener('click', (e) => {
     handleRejectPost(el.dataset.id);
   } else if(action === 'delete-post'){
     handleDeletePost(el.dataset.id);
+  } else if(action === 'forgot-password'){
+    const em = (document.getElementById('email')?.value || '').trim();
+    if(!em){ showToast('اكتبي بريدك الإلكتروني أولًا ثم اضغطي «نسيتِ كلمة المرور؟»'); document.getElementById('email')?.focus(); return; }
+    sendPasswordResetEmail(auth, em).then(() => {
+      showToast('أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك. تفقدي الرسائل غير المرغوبة أيضًا.');
+    }).catch((err) => {
+      const c = err && err.code;
+      if(c === 'auth/invalid-email') showToast('صيغة البريد غير صحيحة.');
+      else if(c === 'auth/too-many-requests') showToast('محاولات كثيرة، حاولي بعد قليل.');
+      else showToast('إن كان البريد مسجلًا فسيصلك رابط خلال دقائق.');
+    });
   } else if(action === 'hm-start'){
     const j = document.getElementById('hm-discover'); if(j) j.scrollIntoView({behavior: 'smooth', block: 'start'});
   } else if(action === 'guest-enter'){
