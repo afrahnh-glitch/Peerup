@@ -1207,69 +1207,92 @@ function winnerCardHtml(){
       ${w.note ? `<div class="winner-note">${mmEsc(w.note)}</div>` : ''}
     </div>`;
 }
-const JN = [
-  {k: 'افهمي', t: 'مسار تعلم بمحطات وزعماء', d: 'دروس قصيرة وألعاب واختبارات، وتقدمك يُحفظ خطوة بخطوة.', bg: '#2A1B5E', fg: '#fff', art: 'ringed-planet'},
-  {k: 'ساعدي', t: 'اشرحي لزميلتك بطريقتك', d: 'شرحك يوصل أسرع لأنه بلغة زميلة، وتعتمده المعلمة قبل النشر.', bg: '#3A2784', fg: '#fff', art: 'sparkles'},
-  {k: 'اسألي', t: 'أنقذوني: سؤالك مسموع', d: 'اكتبي ما لم تفهميه وستجدين من تجيب من زميلاتك.', bg: '#0E6F8A', fg: '#fff', art: 'satellite'},
-  {k: 'تحدّي', t: 'تحدي الأسبوع وفائزته', d: 'تحدٍّ جديد كل أسبوع، وتتصدر الفائزة شاشة المنصة.', bg: '#FFB703', fg: '#2b1d00', art: 'trophy'},
-  {k: 'ارتقي', t: 'جاهزة للانطلاق؟', d: 'سجّلي دخولك لحفظ التقدم، أو جرّبي أولًا بلا حساب.', bg: '#2A1B5E', fg: '#fff', art: 'rocket', last: true},
-];
-const hmArt = (n) => `<i class="hm-art">${ART[n] || ''}</i>`;
+/* ===== صفحة الهبوط: Bold Editorial (كل الأنماط تحت .hm فقط) ===== */
+const hmImg = (src, alt, cls = '') => `<img class="hm-shot ${cls}" src="${src}" alt="${alt}" loading="lazy" decoding="async">`;
+const hmArt = (id, label) => `<figure class="hm-artslot" data-art="${id}" aria-hidden="true"><img src="images/art/${id}.webp" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('empty');this.remove()"></figure>`;
 function viewLanding(){
   const comments = state.landingComments || [];
+  const winner = winnerCardHtml();
   return `
   <div class="hm" dir="rtl">
+  <div class="hm-prog" aria-hidden="true"><i></i></div>
   <header class="landing-topbar" dir="rtl">
     <div class="landing-topbar-brand"><img src="images/logo.png" alt="PeerUp"><span>PeerUp</span></div>
     <button class="landing-topbar-btn" data-action="nav-role-choice">تسجيل الدخول</button>
   </header>
-  <section class="hm-hero" id="landing-top">
-    <div class="hm-kin" aria-label="نرتقي معًا">
-      <span class="hm-w" style="--i:0">نرتقي</span><span class="hm-w" style="--i:1">معًا<b class="hm-dot" aria-hidden="true"></b></span>
-    </div>
-    <p class="hm-sub">منصة التعلم التشاركي في الفيزياء، من طالبة إلى طالبة.</p>
-    <div class="hm-flow"><span>افهمي</span><span>ساعدي</span><span>ارتقي</span></div>
-    <div class="hm-cta">
+
+  <!-- المشهد ١: الصدمة -->
+  <section class="hm-sc s1" id="landing-top">
+    <p class="hm-eyebrow rv">PeerUp · نرتقي معًا</p>
+    <h1 class="hm-h1">
+      <span class="ln a rv">مو لازم</span>
+      <span class="ln b rv">تتعلمين</span>
+      <span class="ln c rv"><span class="w">لحالك</span><b class="hm-dot"></b></span>
+    </h1>
+    <div class="hm-cta rv">
       <button class="hm-btn hm-primary" data-action="hm-start">${icon('rocket', 18)} استكشفي PeerUp</button>
-      <button class="hm-btn hm-guest" data-action="guest-enter">${icon('search', 18)} تصفّحي كزائرة بدون حساب</button>
-      <button class="hm-btn hm-ghost" data-action="nav-role-choice">تسجيل الدخول</button>
+      <button class="hm-btn hm-guest" data-action="guest-enter">${icon('search', 18)} تصفّحي كزائرة</button>
     </div>
+    <div class="hm-scroll" aria-hidden="true"><span>اسحبي للأسفل</span><i></i></div>
   </section>
 
-  <section class="hm-journey" id="hm-journey" aria-label="رحلة استكشاف PeerUp">
-    <div class="hm-jn-head"><span>رحلة PeerUp</span><em>اسحبي يمينًا ويسارًا ←</em></div>
-    <div class="hm-stage" id="hm-stage">
-      <div class="hm-bg"><i class="hm-pl p1">${ART['ringed-planet'] || ''}</i><i class="hm-pl p2">${ART['comet'] || ''}</i><i class="hm-pl p3">${ART['sparkles'] || ''}</i><i class="hm-pl p4">${ART['star'] || ''}</i></div>
-      ${JN.map((s, i) => `
-      <article class="hm-slide" data-i="${i}" style="--bg:${s.bg};--fg:${s.fg}">
-        <div class="hm-n">${i + 1} / ${JN.length}</div>
-        <div class="hm-big">${s.k}<b class="hm-dot"></b></div>
-        ${hmArt(s.art)}
-        <h3>${s.t}</h3>
-        <p>${s.d}</p>
-        ${s.last ? `<div class="hm-slide-cta"><button class="hm-btn hm-light" data-action="nav-role-choice">تسجيل الدخول</button><button class="hm-btn hm-light-o" data-action="guest-enter">تصفّحي كزائرة</button></div>` : ''}
-      </article>`).join('')}
+  <!-- المشهد ٢: التحوّل -->
+  <section class="hm-sc s2" data-p>
+    <p class="hm-lead rv">المعرفة ما تنحفظ…</p>
+    <div class="hm-travel" aria-label="المعرفة تنتقل">
+      <span class="echo e3" aria-hidden="true">تنتقل!</span>
+      <span class="echo e2" aria-hidden="true">تنتقل!</span>
+      <span class="echo e1" aria-hidden="true">تنتقل!</span>
+      <span class="main">تنتقل!</span>
     </div>
-    <div class="hm-ctl">
-      <button class="hm-arr" data-jn="-1" aria-label="السابق">→</button>
-      <div class="hm-dots">${JN.map((s, i) => `<button class="hm-d" data-jd="${i}" aria-label="المحطة ${i + 1}"></button>`).join('')}</div>
-      <button class="hm-arr" data-jn="1" aria-label="التالي">←</button>
-    </div>
+    <p class="hm-lead2 rv">المعرفة <b>من طالبة إلى طالبة</b>.</p>
   </section>
 
-  ${winnerCardHtml() ? `<div class="hm-winner">${winnerCardHtml()}</div>` : ''}
+  <!-- المشهد ٣: الأفعال -->
+  <section class="hm-sc hm-act a1" data-p><div class="hm-wordwrap"><span class="hm-word">اسألي.</span></div><p class="rv">اطرحي سؤالك وتجدين من تجيب من زميلاتك.</p></section>
+  <section class="hm-sc hm-act a2" data-p><div class="hm-wordwrap"><span class="hm-word">اكتشفي.</span></div><p class="rv">دروس بمحطات وزعماء تقودك خطوة بخطوة.</p></section>
+  <section class="hm-sc hm-act a3" data-p><div class="hm-wordwrap"><span class="hm-word">جرّبي.</span></div><p class="rv">ألعاب واختبارات وتحدٍّ أسبوعي ينتظرك.</p></section>
 
-  <section class="hm-block hm-story">
-    <h3>من فكرة بسيطة… إلى رحلة معرفية</h3>
-    <p>PeerUp تجمع بين التطوع والفيزياء والبرمجة في تجربة واحدة.</p>
-    <div class="hm-chips"><span>التطوع</span><span>الفيزياء</span><span>البرمجة</span></div>
-    <button class="hm-btn hm-light" data-action="nav-about-story">اكتشفي قصة PeerUp ←</button>
+  <!-- المشهد ٤: الفضول -->
+  <section class="hm-sc s4" data-p>
+    <div class="hm-q" aria-hidden="true">؟</div>
+    <h2 class="hm-h2 rv">كل فكرة<br>تبدأ بسؤال.</h2>
+    <svg class="hm-orbit" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#2A1B5E" stroke-width="2.2"><ellipse cx="100" cy="100" rx="86" ry="30"/><ellipse cx="100" cy="100" rx="86" ry="30" transform="rotate(60 100 100)"/><ellipse cx="100" cy="100" rx="86" ry="30" transform="rotate(120 100 100)"/></g><circle cx="100" cy="100" r="13" fill="#FFB703"/><circle cx="186" cy="100" r="7" fill="#2448B8"/><circle cx="57" cy="25" r="7" fill="#F0A5B9"/><circle cx="57" cy="175" r="7" fill="#8DBB83"/></svg>
+    ${hmArt('question')}
   </section>
 
-  <section class="hm-block hm-voice">
-    <h3>صوتك جزء من رحلتنا</h3>
-    <p>ما رأيك في PeerUp؟</p>
-    <form id="landingCommentForm" class="landing-comment-form">
+  <!-- المشهد ٥: المنصة الحقيقية -->
+  <section class="hm-sc s5" id="hm-discover">
+    <h2 class="hm-h2 rv">هنا تبدأ<br>رحلتك.</h2>
+    <div class="hm-collage">
+      <figure class="cf c1 rv">${hmImg('images/landing-path.webp', 'واجهة مسار التعلم في PeerUp: اختبار تشخيصي ومحطات الفصل الأول')}<figcaption>مسار التعلم</figcaption></figure>
+      <figure class="cf c2 rv">${hmImg('images/landing-lesson.webp', 'سؤال من الاختبار التشخيصي في PeerUp')}<figcaption>اختبار يحدد نقطة البداية</figcaption></figure>
+    </div>
+    <div class="hm-cta rv"><button class="hm-btn hm-guest" data-action="guest-enter">${icon('search', 18)} جرّبيها بنفسك كزائرة</button></div>
+  </section>
+
+  <!-- المشهد ٦: ماذا تفعلين -->
+  <section class="hm-sc s6">
+    <div class="vb v1 rv"><span class="vw">تعلّمي.</span><p>اكتسبي المعرفة واستكشفي الدروس.</p></div>
+    <div class="vb v2 rv"><span class="vw">شاركي.</span><p>اشرحي فكرتك واستفيدي من شروحات الزميلات.</p></div>
+    <div class="vb v3 rv"><span class="vw">اسألي.</span><p>اطرحي الأسئلة وناقشي الإجابات.</p></div>
+    <div class="vb v4 rv"><span class="vw">ارتقي.</span><p>اختبري معرفتك وتابعي تقدمك.</p></div>
+  </section>
+
+  <!-- المشهد ٧: القصة -->
+  <section class="hm-sc s7">
+    <h2 class="hm-h2 rv">فكرة<br>تجمعنا.</h2>
+    <p class="hm-p rv">PeerUp مساحة تعليمية تجمع بين الفيزياء والتعلم التشاركي والتقنية، لتمنح الطالبات فرصة التعلم والمشاركة وصناعة المحتوى التعليمي.</p>
+    <ul class="hm-tags rv"><li>الفيزياء</li><li>التطوع</li><li>البرمجة</li><li>التعاون</li></ul>
+    <button class="hm-btn hm-dark rv" data-action="nav-about-story">اكتشفي قصة PeerUp ←</button>
+  </section>
+
+  ${winner ? `<section class="hm-sc hm-win"><div class="rv">${winner}</div></section>` : ''}
+
+  <!-- المشهد ٨: أصوات الطالبات -->
+  <section class="hm-sc s8">
+    <h2 class="hm-h2 rv">كل تجربة<br>تضيف لنا شيئًا.</h2>
+    <form id="landingCommentForm" class="landing-comment-form rv">
       <label class="landing-field-label" for="commenterName">الاسم</label>
       <input type="text" id="commenterName" placeholder="اسمك" maxlength="40">
       <label class="landing-field-label" for="commenterText">الرأي أو التعليق</label>
@@ -1284,14 +1307,16 @@ function viewLanding(){
           <div class="landing-comment-text">${mmEsc(c.text)}</div>
         </div>`).join('')}
     </div>` : `
-    <button type="button" class="link-btn" data-action="toggle-landing-comments">شاهدِي آراء المشاركات (${comments.length})</button>`) : ''}
+    <button type="button" class="hm-btn hm-dark" data-action="toggle-landing-comments">شاهدِي آراء المشاركات (${comments.length})</button>`) : ''}
   </section>
 
-  <section class="hm-close">
-    <div class="hm-kin sm"><span class="hm-w" style="--i:0">جاهزة؟</span></div>
-    <div class="hm-cta">
-      <button class="hm-btn hm-primary" data-action="nav-role-choice">تسجيل الدخول</button>
-      <button class="hm-btn hm-guest" data-action="guest-enter">تصفّحي كزائرة</button>
+  <!-- المشهد ٩: الدعوة -->
+  <section class="hm-sc s9">
+    <div class="hm-bigfinal rv">نرتقي<br>معًا<b class="hm-dot"></b></div>
+    <p class="hm-lead rv">مستعدة تبدأين رحلتك؟</p>
+    <div class="hm-cta rv">
+      <button class="hm-btn hm-primary" data-action="nav-role-choice">${icon('rocket', 18)} ابدئي رحلتك</button>
+      <button class="hm-btn hm-ghost" data-action="guest-enter">${icon('search', 18)} تصفّحي كزائرة</button>
     </div>
     <div class="landing-footer">
       <div class="landing-footer-line1">من تطوير</div>
@@ -1301,45 +1326,27 @@ function viewLanding(){
   </section>
   </div>`;
 }
-/* رحلة 2.5D بالسحب: شرائح على أسطوانة، سحب أفقي، التقاط عند أقرب محطة */
-let jnPos = 0;
-function initJourney(){
-  const stage = document.getElementById('hm-stage'); if(!stage) return;
-  const slides = [...stage.querySelectorAll('.hm-slide')], dots = [...document.querySelectorAll('.hm-d')], n = slides.length;
+/* تفاعل الهبوط: ظهور تدريجي + قيمة --p لكل مشهد (بدون سرقة التمرير) */
+let hmRaf = 0, hmIO = null, hmOnScroll = null;
+function initLanding(){
+  const root = document.querySelector('.hm'); if(!root) return;
+  if(hmIO) hmIO.disconnect();
+  if(hmOnScroll) window.removeEventListener('scroll', hmOnScroll);
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const cols = JN.map(s => hex(s.bg));
-  let pos = jnPos, startX = 0, startPos = 0, drag = false, raf = 0, target = null;
-  const W = () => stage.clientWidth || 340;
-  function paint(){
-    slides.forEach((el, i) => {
-      const o = i - pos, ao = Math.abs(o), X = W() * .62;
-      el.style.transform = `translate(-50%,-50%) translate3d(${(-o * X).toFixed(1)}px,0,${(-ao * 140).toFixed(1)}px) rotateY(${(o * 34).toFixed(1)}deg) scale(${(1 - Math.min(ao, 2) * .06).toFixed(3)})`;
-      el.style.opacity = Math.max(0, 1 - ao * .38).toFixed(2);
-      el.style.zIndex = String(100 - Math.round(ao * 10));
-      el.style.pointerEvents = ao < .5 ? 'auto' : 'none';
-      el.classList.toggle('on', ao < .5);
-    });
-    const a = Math.max(0, Math.min(n - 1, pos)), i0 = Math.floor(a), i1 = Math.min(n - 1, i0 + 1), f = a - i0;
-    const c = cols[i0].map((v, k) => Math.round(v + (cols[i1][k] - v) * f));
-    stage.style.setProperty('--glow', `rgb(${c.join(',')})`);
-    stage.querySelector('.hm-bg').style.transform = `translate3d(${(pos * 38).toFixed(1)}px,0,0)`;
-    dots.forEach((d, i) => d.classList.toggle('on', i === Math.round(a)));
-  }
-  function go(to){
-    to = Math.max(0, Math.min(n - 1, Math.round(to))); target = to;
-    if(reduce){ pos = to; jnPos = to; paint(); return; }
-    cancelAnimationFrame(raf);
-    const step = () => { pos += (target - pos) * .18; if(Math.abs(target - pos) < .004){ pos = target; jnPos = pos; paint(); return; } paint(); raf = requestAnimationFrame(step); };
-    raf = requestAnimationFrame(step);
-  }
-  stage.addEventListener('pointerdown', (e) => { if(e.target.closest('button')) return; drag = true; startX = e.clientX; startPos = pos; cancelAnimationFrame(raf); try{ stage.setPointerCapture(e.pointerId); }catch(_e){} });
-  stage.addEventListener('pointermove', (e) => { if(!drag) return; pos = Math.max(-.3, Math.min(n - .7, startPos - (e.clientX - startX) / (W() * .62))); paint(); });
-  const end = () => { if(!drag) return; drag = false; const d = pos - startPos; go(startPos + (d > .12 ? 1 : d < -.12 ? -1 : 0)); };
-  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
-  document.querySelectorAll('[data-jn]').forEach(b => b.addEventListener('click', () => go(Math.round(pos) + Number(b.dataset.jn))));
-  dots.forEach(d => d.addEventListener('click', () => go(Number(d.dataset.jd))));
-  window.__hmGo = go; paint();
+  root.classList.add('js');
+  const rvs = root.querySelectorAll('.rv'), ps = [...root.querySelectorAll('[data-p]')], bar = root.querySelector('.hm-prog i');
+  if(reduce || !('IntersectionObserver' in window)){ root.classList.remove('js'); rvs.forEach(el => el.classList.add('in')); ps.forEach(el => el.style.setProperty('--p', .5)); return; }
+  hmIO = new IntersectionObserver((es) => es.forEach(en => { if(en.isIntersecting){ en.target.classList.add('in'); hmIO.unobserve(en.target); } }), {rootMargin: '0px 0px -8% 0px', threshold: .08});
+  rvs.forEach(el => hmIO.observe(el));
+  const upd = () => {
+    hmRaf = 0;
+    const vh = window.innerHeight || 800, st = window.scrollY, H = Math.max(1, document.documentElement.scrollHeight - vh);
+    if(bar) bar.style.transform = `scaleX(${Math.min(1, st / H).toFixed(4)})`;
+    ps.forEach(el => { const r = el.getBoundingClientRect(); if(r.bottom < -50 || r.top > vh + 50) return; el.style.setProperty('--p', Math.max(0, Math.min(1, (vh - r.top) / (vh + r.height))).toFixed(4)); });
+  };
+  hmOnScroll = () => { if(!hmRaf) hmRaf = requestAnimationFrame(upd); };
+  window.addEventListener('scroll', hmOnScroll, {passive: true});
+  upd();
 }
 function viewRoleChoice(){
   return `
@@ -2205,7 +2212,8 @@ function render(){
     app.innerHTML = `<div class="content" style="text-align:center; padding-top:80px; color:var(--ink-soft); font-size:13px;">جارِ التحميل...</div>`;
     return;
   }
-  if(state.view === 'landing'){ app.innerHTML = viewLanding(); initJourney(); return; }
+  { const sh = document.querySelector('.shell'); if(sh) sh.classList.toggle('hm-wide', state.view === 'landing'); }
+  if(state.view === 'landing'){ app.innerHTML = viewLanding(); initLanding(); return; }
   if(state.view === 'roleChoice'){ app.innerHTML = viewRoleChoice(); return; }
   if(state.view === 'authForm'){ app.innerHTML = viewAuthForm(); return; }
   if(state.guest && !['guestHome','guestPosts','challengeAnswers','aboutStory'].includes(state.view)){ state.view = 'guestHome'; }
@@ -2330,7 +2338,7 @@ document.addEventListener('click', (e) => {
   } else if(action === 'delete-post'){
     handleDeletePost(el.dataset.id);
   } else if(action === 'hm-start'){
-    const j = document.getElementById('hm-journey'); if(j){ j.scrollIntoView({behavior: 'smooth', block: 'start'}); if(window.__hmGo) window.__hmGo(0); }
+    const j = document.getElementById('hm-discover'); if(j) j.scrollIntoView({behavior: 'smooth', block: 'start'});
   } else if(action === 'guest-enter'){
     enterGuest();
   } else if(action === 'guest-exit'){

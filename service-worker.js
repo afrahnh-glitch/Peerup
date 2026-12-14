@@ -10,7 +10,7 @@
    وعند أول تفعيل لنسخة جديدة من هذا الملف تُحدَّث الصفحات المفتوحة مرة وحدة.
    (تغيير CACHE_VERSION مو شرط لكل تحديث بعد الآن؛ يكفي لو غيّرتِ هذا الملف.)
    ================================================================== */
-const CACHE_VERSION = 'peerup-cache-v8';
+const CACHE_VERSION = 'peerup-cache-v9';
 
 const PRECACHE_URLS = [
   './',
@@ -38,6 +38,8 @@ const PRECACHE_URLS = [
   './firebase-config.js',
   './manifest.webmanifest',
   './images/logo.png',
+  './images/landing-path.webp',
+  './images/landing-lesson.webp',
   './images/logo-white.png',
   './images/book.svg',
   './images/lightbulb.svg',
