@@ -24,6 +24,7 @@ import {
   fetchWinnerAnnouncement, setWinnerAnnouncement,
 } from "./content.js";
 import * as Learn from "./learn.js";
+import { ART } from './learn-art.js';
 import {
   MindMapEditor, mmSerialize, mmThumbSvg, mmNodeCount, mmSetDefaultTitle, mmEsc, mmNodesLabel,
 } from "./mindmap.js";
@@ -1206,69 +1207,139 @@ function winnerCardHtml(){
       ${w.note ? `<div class="winner-note">${mmEsc(w.note)}</div>` : ''}
     </div>`;
 }
+const JN = [
+  {k: 'افهمي', t: 'مسار تعلم بمحطات وزعماء', d: 'دروس قصيرة وألعاب واختبارات، وتقدمك يُحفظ خطوة بخطوة.', bg: '#5B3FD8', fg: '#fff', art: 'ringed-planet'},
+  {k: 'ساعدي', t: 'اشرحي لزميلتك بطريقتك', d: 'شرحك يوصل أسرع لأنه بلغة زميلة، وتعتمده المعلمة قبل النشر.', bg: '#E8442F', fg: '#fff', art: 'sparkles'},
+  {k: 'اسألي', t: 'أنقذوني: سؤالك مسموع', d: 'اكتبي ما لم تفهميه وستجدين من تجيب من زميلاتك.', bg: '#2F6BFF', fg: '#fff', art: 'satellite'},
+  {k: 'تحدّي', t: 'تحدي الأسبوع وفائزته', d: 'تحدٍّ جديد كل أسبوع، وتتصدر الفائزة شاشة المنصة.', bg: '#FFC93C', fg: '#2b1d00', art: 'trophy'},
+  {k: 'ارتقي', t: 'جاهزة للانطلاق؟', d: 'سجّلي دخولك لحفظ التقدم، أو جرّبي أولًا بلا حساب.', bg: '#0B8F86', fg: '#fff', art: 'rocket', last: true},
+];
+const hmArt = (n) => `<i class="hm-art">${ART[n] || ''}</i>`;
 function viewLanding(){
   const comments = state.landingComments || [];
   return `
+  <div class="hm" dir="rtl">
   <header class="landing-topbar" dir="rtl">
     <div class="landing-topbar-brand"><img src="images/logo.png" alt="PeerUp"><span>PeerUp</span></div>
     <button class="landing-topbar-btn" data-action="nav-role-choice">تسجيل الدخول</button>
   </header>
-  <div class="content landing-intro">
-    <div class="landing-hero landing-hero-compact" id="landing-top">
-      <img src="images/logo.png" class="brand-mark" alt="PeerUp" style="margin-bottom:8px;">
-      <div class="bname">PeerUp</div>
-      <div class="tag">نرتقي معًا</div>
-      <div class="landing-flow-tag">افهمي، ساعدي، ارتقي…</div>
-      <p class="landing-intro-p landing-intro-p-short">منصة التعلم التشاركي في الفيزياء</p>
-      <button type="button" class="btn btn-primary landing-cta-main" data-action="nav-role-choice">استكشفي PeerUp</button>
+  <section class="hm-hero" id="landing-top">
+    <div class="hm-kin" aria-label="نرتقي معًا">
+      <span class="hm-w" style="--i:0">نرتقي</span><span class="hm-w" style="--i:1">معًا<b class="hm-dot" aria-hidden="true"></b></span>
     </div>
-
-    ${winnerCardHtml() ? `<div style="margin-bottom:18px;">${winnerCardHtml()}</div>` : ''}
-
-    <div class="landing-teaser-card">
-      <h3 class="landing-h3" style="margin-bottom:8px;">من فكرة بسيطة… إلى رحلة معرفية</h3>
-      <p class="landing-p" style="margin-bottom:14px;">PeerUp تجمع بين التطوع والفيزياء والبرمجة في تجربة واحدة.</p>
-      <div class="landing-teaser-chips">
-        <span class="landing-teaser-chip">🤝 التطوع</span>
-        <span class="landing-teaser-chip">⚛️ الفيزياء</span>
-        <span class="landing-teaser-chip">💻 البرمجة</span>
-      </div>
-      <button class="link-btn landing-story-link" style="margin-top:14px;" data-action="nav-about-story">اكتشفي قصة PeerUp ←</button>
+    <p class="hm-sub">منصة التعلم التشاركي في الفيزياء، من طالبة إلى طالبة.</p>
+    <div class="hm-flow"><span>افهمي</span><span>ساعدي</span><span>ارتقي</span></div>
+    <div class="hm-cta">
+      <button class="hm-btn hm-primary" data-action="hm-start">${icon('rocket', 18)} استكشفي PeerUp</button>
+      <button class="hm-btn hm-guest" data-action="guest-enter">${icon('search', 18)} تصفّحي كزائرة بدون حساب</button>
+      <button class="hm-btn hm-ghost" data-action="nav-role-choice">تسجيل الدخول</button>
     </div>
+  </section>
 
-    <div class="landing-section">
-      <h3 class="landing-h3" style="margin-bottom:2px;">صوتك جزء من رحلتنا 💜</h3>
-      <p class="landing-p" style="margin-top:0; margin-bottom:12px;">ما رأيك في PeerUp؟</p>
-      <form id="landingCommentForm" class="landing-comment-form">
-        <label class="landing-field-label" for="commenterName">الاسم</label>
-        <input type="text" id="commenterName" placeholder="اسمك" maxlength="40">
-        <label class="landing-field-label" for="commenterText">الرأي أو التعليق</label>
-        <textarea id="commenterText" placeholder="اكتبي رأيك في PeerUp..." maxlength="300"></textarea>
-        <button type="submit" class="btn btn-primary" ${state.loading ? 'disabled' : ''}>${state.loading ? 'جارِ الإرسال...' : 'إرسال التعليق'}</button>
-      </form>
-      ${comments.length ? (state.showLandingComments ? `
-      <div class="landing-comments-rail">
-        ${comments.map(c => `
-          <div class="landing-comment-card">
-            <div class="landing-comment-name">${mmEsc(c.name)}</div>
-            <div class="landing-comment-text">${mmEsc(c.text)}</div>
-          </div>`).join('')}
-      </div>` : `
-      <button type="button" class="link-btn" data-action="toggle-landing-comments">شاهدِي آراء المشاركات (${comments.length})</button>`) : ''}
+  <section class="hm-journey" id="hm-journey" aria-label="رحلة استكشاف PeerUp">
+    <div class="hm-jn-head"><span>رحلة PeerUp</span><em>اسحبي يمينًا ويسارًا ←</em></div>
+    <div class="hm-stage" id="hm-stage">
+      <div class="hm-bg"><i class="hm-pl p1">${ART['ringed-planet'] || ''}</i><i class="hm-pl p2">${ART['comet'] || ''}</i><i class="hm-pl p3">${ART['sparkles'] || ''}</i><i class="hm-pl p4">${ART['star'] || ''}</i></div>
+      ${JN.map((s, i) => `
+      <article class="hm-slide" data-i="${i}" style="--bg:${s.bg};--fg:${s.fg}">
+        <div class="hm-n">${i + 1} / ${JN.length}</div>
+        <div class="hm-big">${s.k}<b class="hm-dot"></b></div>
+        ${hmArt(s.art)}
+        <h3>${s.t}</h3>
+        <p>${s.d}</p>
+        ${s.last ? `<div class="hm-slide-cta"><button class="hm-btn hm-light" data-action="nav-role-choice">تسجيل الدخول</button><button class="hm-btn hm-light-o" data-action="guest-enter">تصفّحي كزائرة</button></div>` : ''}
+      </article>`).join('')}
     </div>
+    <div class="hm-ctl">
+      <button class="hm-arr" data-jn="-1" aria-label="السابق">→</button>
+      <div class="hm-dots">${JN.map((s, i) => `<button class="hm-d" data-jd="${i}" aria-label="المحطة ${i + 1}"></button>`).join('')}</div>
+      <button class="hm-arr" data-jn="1" aria-label="التالي">←</button>
+    </div>
+  </section>
 
+  ${winnerCardHtml() ? `<div class="hm-winner">${winnerCardHtml()}</div>` : ''}
+
+  <section class="hm-block hm-story">
+    <h3>من فكرة بسيطة… إلى رحلة معرفية</h3>
+    <p>PeerUp تجمع بين التطوع والفيزياء والبرمجة في تجربة واحدة.</p>
+    <div class="hm-chips"><span>التطوع</span><span>الفيزياء</span><span>البرمجة</span></div>
+    <button class="hm-btn hm-light" data-action="nav-about-story">اكتشفي قصة PeerUp ←</button>
+  </section>
+
+  <section class="hm-block hm-voice">
+    <h3>صوتك جزء من رحلتنا</h3>
+    <p>ما رأيك في PeerUp؟</p>
+    <form id="landingCommentForm" class="landing-comment-form">
+      <label class="landing-field-label" for="commenterName">الاسم</label>
+      <input type="text" id="commenterName" placeholder="اسمك" maxlength="40">
+      <label class="landing-field-label" for="commenterText">الرأي أو التعليق</label>
+      <textarea id="commenterText" placeholder="اكتبي رأيك في PeerUp..." maxlength="300"></textarea>
+      <button type="submit" class="hm-btn hm-primary" ${state.loading ? 'disabled' : ''}>${state.loading ? 'جارِ الإرسال...' : 'إرسال التعليق'}</button>
+    </form>
+    ${comments.length ? (state.showLandingComments ? `
+    <div class="landing-comments-rail">
+      ${comments.map(c => `
+        <div class="landing-comment-card">
+          <div class="landing-comment-name">${mmEsc(c.name)}</div>
+          <div class="landing-comment-text">${mmEsc(c.text)}</div>
+        </div>`).join('')}
+    </div>` : `
+    <button type="button" class="link-btn" data-action="toggle-landing-comments">شاهدِي آراء المشاركات (${comments.length})</button>`) : ''}
+  </section>
+
+  <section class="hm-close">
+    <div class="hm-kin sm"><span class="hm-w" style="--i:0">جاهزة؟</span></div>
+    <div class="hm-cta">
+      <button class="hm-btn hm-primary" data-action="nav-role-choice">تسجيل الدخول</button>
+      <button class="hm-btn hm-guest" data-action="guest-enter">تصفّحي كزائرة</button>
+    </div>
     <div class="landing-footer">
-      <div class="landing-footer-icon">💡</div>
       <div class="landing-footer-line1">من تطوير</div>
       <div class="landing-footer-line2">المعلمة أفراح الحربي</div>
       <div class="landing-footer-year">PeerUp 2026</div>
     </div>
-
-    <div class="landing-section" style="text-align:center;">
-      <h3 class="landing-h3">جاهزة للانضمام إلى PeerUp؟</h3>
-      <button class="btn landing-cta-main" data-action="nav-role-choice">✨ تسجيل الدخول</button>
-    </div>
+  </section>
   </div>`;
+}
+/* رحلة 2.5D بالسحب: شرائح على أسطوانة، سحب أفقي، التقاط عند أقرب محطة */
+let jnPos = 0;
+function initJourney(){
+  const stage = document.getElementById('hm-stage'); if(!stage) return;
+  const slides = [...stage.querySelectorAll('.hm-slide')], dots = [...document.querySelectorAll('.hm-d')], n = slides.length;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const cols = JN.map(s => hex(s.bg));
+  let pos = jnPos, startX = 0, startPos = 0, drag = false, raf = 0, target = null;
+  const W = () => stage.clientWidth || 340;
+  function paint(){
+    slides.forEach((el, i) => {
+      const o = i - pos, ao = Math.abs(o), X = W() * .62;
+      el.style.transform = `translate(-50%,-50%) translate3d(${(-o * X).toFixed(1)}px,0,${(-ao * 140).toFixed(1)}px) rotateY(${(o * 34).toFixed(1)}deg) scale(${(1 - Math.min(ao, 2) * .06).toFixed(3)})`;
+      el.style.opacity = Math.max(0, 1 - ao * .38).toFixed(2);
+      el.style.zIndex = String(100 - Math.round(ao * 10));
+      el.style.pointerEvents = ao < .5 ? 'auto' : 'none';
+      el.classList.toggle('on', ao < .5);
+    });
+    const a = Math.max(0, Math.min(n - 1, pos)), i0 = Math.floor(a), i1 = Math.min(n - 1, i0 + 1), f = a - i0;
+    const c = cols[i0].map((v, k) => Math.round(v + (cols[i1][k] - v) * f));
+    stage.style.setProperty('--glow', `rgb(${c.join(',')})`);
+    stage.querySelector('.hm-bg').style.transform = `translate3d(${(pos * 38).toFixed(1)}px,0,0)`;
+    dots.forEach((d, i) => d.classList.toggle('on', i === Math.round(a)));
+  }
+  function go(to){
+    to = Math.max(0, Math.min(n - 1, Math.round(to))); target = to;
+    if(reduce){ pos = to; jnPos = to; paint(); return; }
+    cancelAnimationFrame(raf);
+    const step = () => { pos += (target - pos) * .18; if(Math.abs(target - pos) < .004){ pos = target; jnPos = pos; paint(); return; } paint(); raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+  }
+  stage.addEventListener('pointerdown', (e) => { if(e.target.closest('button')) return; drag = true; startX = e.clientX; startPos = pos; cancelAnimationFrame(raf); try{ stage.setPointerCapture(e.pointerId); }catch(_e){} });
+  stage.addEventListener('pointermove', (e) => { if(!drag) return; pos = Math.max(-.3, Math.min(n - .7, startPos - (e.clientX - startX) / (W() * .62))); paint(); });
+  const end = () => { if(!drag) return; drag = false; const d = pos - startPos; go(startPos + (d > .12 ? 1 : d < -.12 ? -1 : 0)); };
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  document.querySelectorAll('[data-jn]').forEach(b => b.addEventListener('click', () => go(Math.round(pos) + Number(b.dataset.jn))));
+  dots.forEach(d => d.addEventListener('click', () => go(Number(d.dataset.jd))));
+  window.__hmGo = go; paint();
 }
 function viewRoleChoice(){
   return `
@@ -2134,7 +2205,7 @@ function render(){
     app.innerHTML = `<div class="content" style="text-align:center; padding-top:80px; color:var(--ink-soft); font-size:13px;">جارِ التحميل...</div>`;
     return;
   }
-  if(state.view === 'landing'){ app.innerHTML = viewLanding(); return; }
+  if(state.view === 'landing'){ app.innerHTML = viewLanding(); initJourney(); return; }
   if(state.view === 'roleChoice'){ app.innerHTML = viewRoleChoice(); return; }
   if(state.view === 'authForm'){ app.innerHTML = viewAuthForm(); return; }
   if(state.guest && !['guestHome','guestPosts','challengeAnswers','aboutStory'].includes(state.view)){ state.view = 'guestHome'; }
@@ -2258,6 +2329,8 @@ document.addEventListener('click', (e) => {
     handleRejectPost(el.dataset.id);
   } else if(action === 'delete-post'){
     handleDeletePost(el.dataset.id);
+  } else if(action === 'hm-start'){
+    const j = document.getElementById('hm-journey'); if(j){ j.scrollIntoView({behavior: 'smooth', block: 'start'}); if(window.__hmGo) window.__hmGo(0); }
   } else if(action === 'guest-enter'){
     enterGuest();
   } else if(action === 'guest-exit'){
