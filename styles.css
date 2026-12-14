@@ -1315,7 +1315,7 @@ body.guest-on .mp-wh{top:36px}
 .lr-empty{font-size:12.5px;color:var(--ink-soft);padding:10px 2px}
 
 /* ===== صفحة الهبوط: Bold Editorial — كل شيء تحت .hm فقط، لا يمس بقية الصفحات ===== */
-.hm{--pu:#2A1B5E;--ye:#FFB703;--bl:#2448B8;--pk:#F0A5B9;--gr:#8DBB83;--lv:#EEEBFA;--wh:#fff;--soft:#5B5878;
+.hm{--pu:#2A1B5E;--ye:#FFB703;--bl:#1B3A8C;--pk:#F0A5B9;--gr:#8DBB83;--lv:#EEEBFA;--wh:#fff;--soft:#5B5878;
   font-family:'Tajawal',sans-serif;text-align:right;overflow-x:clip;background:var(--lv);color:var(--pu);
   width:100vw;max-width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);--padx:max(22px,calc((100% - 1080px)/2))}
 .hm *{box-sizing:border-box}
