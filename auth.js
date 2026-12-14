@@ -1257,8 +1257,7 @@ function viewLanding(){
   <section class="hm-sc s4" data-p>
     <div class="hm-q" aria-hidden="true">؟</div>
     <h2 class="hm-h2 rv">كل فكرة<br>تبدأ بسؤال.</h2>
-    <svg class="hm-orbit" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#2A1B5E" stroke-width="2.2"><ellipse cx="100" cy="100" rx="86" ry="30"/><ellipse cx="100" cy="100" rx="86" ry="30" transform="rotate(60 100 100)"/><ellipse cx="100" cy="100" rx="86" ry="30" transform="rotate(120 100 100)"/></g><circle cx="100" cy="100" r="13" fill="#FFB703"/><circle cx="186" cy="100" r="7" fill="#2448B8"/><circle cx="57" cy="25" r="7" fill="#F0A5B9"/><circle cx="57" cy="175" r="7" fill="#8DBB83"/></svg>
-    ${hmArt('question')}
+    ${hmArt('newton')}
   </section>
 
   <!-- المشهد ٥: المنصة الحقيقية -->
@@ -1285,6 +1284,7 @@ function viewLanding(){
     <p class="hm-p rv">PeerUp مساحة تعليمية تجمع بين الفيزياء والتعلم التشاركي والتقنية، لتمنح الطالبات فرصة التعلم والمشاركة وصناعة المحتوى التعليمي.</p>
     <ul class="hm-tags rv"><li>الفيزياء</li><li>التطوع</li><li>البرمجة</li><li>التعاون</li></ul>
     <button class="hm-btn hm-dark rv" data-action="nav-about-story">اكتشفي قصة PeerUp ←</button>
+    ${hmArt('galileo')}
   </section>
 
   ${winner ? `<section class="hm-sc hm-win"><div class="rv">${winner}</div></section>` : ''}
