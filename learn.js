@@ -1154,37 +1154,108 @@ async function gameNext(){
 /* ==================================================================
    لوحة المعلمة: تقدم الطالبات
    ================================================================== */
+/* ==================================================================
+   لوحة المعلمة: خريطة حرارية + بطاقات الشعب + أكثر الأسئلة خطأً + طالبات يحتجن دعمًا
+   ================================================================== */
+const SEC_LABEL = {'1': 'ثاني ١', '2': 'ثاني ٢', '3': 'ثاني ٣', '': 'بدون شعبة'};
+function tCols(){
+  const cols = [];
+  UNITS.forEach(u => {
+    u.lessons.forEach(l => cols.push({id: l.id, short: l.num, title: l.num + ' · ' + l.title, theme: u.theme[0], unit: u}));
+    const bs = bossOf(u); if(bs) cols.push({id: bs.id, short: 'زعيم', title: 'زعيم ' + u.title, theme: u.theme[1], boss: true, unit: u});
+  });
+  cols.unshift({id: 'diag', short: 'تشخيص', title: 'الاختبار التشخيصي', theme: '#64748b', diag: true});
+  return cols;
+}
+function qLookup(id){ for(const u of UNITS){ const q = (u.bank || []).find(x => x.id === id); if(q) return {q, unit: u}; } return null; }
+const plain = (t) => String(t || '').replace(/<[^>]+>/g, '');
+function cellClass(r){
+  if(!r) return 'none';
+  if(!r.completed) return 'prog';
+  const sc = r.finalScore || 0;
+  return sc >= 80 ? 'a' : sc >= 70 ? 'b' : sc >= 50 ? 'c' : 'd';
+}
+function tFilter(){
+  const f = LS.tsec || 'all';
+  return (LS.all || []).filter(r => f === 'all' || String(r.section || '') === (f === 'none' ? '' : f));
+}
 function viewTeacher(){
-  const all = LS.all || [];
-  const lessons = allLessons();
+  const all = LS.all || [], rows = tFilter(), cols = tCols();
+  const f = LS.tsec || 'all';
+  // طالبات (فريدة بالـ uid)
+  const stu = new Map();
+  rows.forEach(r => { if(!stu.has(r.studentUid)) stu.set(r.studentUid, {uid: r.studentUid, name: r.studentName || 'طالبة', section: String(r.section || ''), by: {}}); stu.get(r.studentUid).by[r.lessonId] = r; });
+  const list = [...stu.values()].sort((x, y) => x.name.localeCompare(y.name, 'ar'));
+  // بطاقات الشعب
+  const secs = ['1', '2', '3', ''];
+  const lessonIds = new Set(allLessons().map(x => x.lesson.id));
+  const secCard = (sec) => {
+    const rs = all.filter(r => String(r.section || '') === sec);
+    const ss = new Set(rs.map(r => r.studentUid));
+    const lrs = rs.filter(r => lessonIds.has(r.lessonId));
+    const done = lrs.filter(r => r.completed), mast = lrs.filter(r => r.mastered);
+    const avg = done.length ? Math.round(done.reduce((a, r) => a + (r.finalScore || 0), 0) / done.length) : 0;
+    const per = {};
+    done.forEach(r => { (per[r.lessonId] = per[r.lessonId] || []).push(r.finalScore || 0); });
+    const weak = Object.entries(per).map(([id, a]) => [id, a.reduce((x, y) => x + y, 0) / a.length]).sort((x, y) => x[1] - y[1])[0];
+    const wl = weak && findLesson(weak[0]);
+    const on = f === (sec === '' ? 'none' : sec);
+    return `<button class="tsc ${on ? 'on' : ''}" data-l="tsec" data-v="${sec === '' ? 'none' : sec}">
+      <b>${SEC_LABEL[sec]}</b>
+      <div class="tsc-n"><i>${ss.size}</i><span>طالبة بدأت</span></div>
+      <div class="tsc-r"><span>محطات مكتملة</span><em>${done.length}</em></div>
+      <div class="tsc-r"><span>أتقنّ</span><em>${mast.length}</em></div>
+      <div class="tsc-r"><span>متوسط النتيجة</span><em>${avg}%</em></div>
+      ${wl ? `<div class="tsc-w">الأضعف: ${esc(wl.num)} (${Math.round(weak[1])}%)</div>` : ''}
+    </button>`;
+  };
+  // أكثر الأسئلة خطأً
+  const miss = {};
+  rows.forEach(r => { if(r.lessonId === 'diag' || r.completed || r.finalTotal) (r.missed || []).forEach(id => { miss[id] = (miss[id] || 0) + 1; }); });
+  const hard = Object.entries(miss).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([id, n]) => ({n, ...qLookup(id)})).filter(h => h.q);
+  // طالبات يحتجن دعمًا
+  const need = list.map(s => {
+    const rs = Object.values(s.by).filter(r => r.lessonId !== 'diag');
+    const dn = rs.filter(r => r.completed);
+    const low = dn.filter(r => (r.finalScore || 0) < 60).length;
+    const stuck = rs.filter(r => (r.attempts || 0) >= 2 && !r.mastered).length;
+    const avg = dn.length ? Math.round(dn.reduce((a, r) => a + (r.finalScore || 0), 0) / dn.length) : null;
+    const reasons = [];
+    if(low) reasons.push(low + ' محطة بأقل من ٦٠٪');
+    if(stuck) reasons.push(stuck + ' محطة أعادتها دون إتقان');
+    return {s, reasons, avg};
+  }).filter(x => x.reasons.length).sort((x, y) => y.reasons.length - x.reasons.length).slice(0, 8);
+  const sel = LS.tcell && stu.get(LS.tcell.uid) ? LS.tcell : null;
   return `
   <div class="content-app lr">
-    ${D.pageHead('تقدم مسار التعلم', all.length + ' سجل تقدم')}
-    ${lessons.map(({lesson}) => {
-      const rows = all.filter(r => r.lessonId === lesson.id);
-      const done = rows.filter(r => r.completed), mast = rows.filter(r => r.mastered);
-      const avg = done.length ? Math.round(done.reduce((a, r) => a + (r.finalScore || 0), 0) / done.length) : 0;
-      const attempted = done.filter(r => r.finalTotal);
-      const missCount = {};
-      attempted.forEach(r => (r.missed || []).forEach(id => { missCount[id] = (missCount[id] || 0) + 1; }));
-      const hardest = Object.entries(missCount).sort((a, b) => b[1] - a[1]).slice(0, 3)
-        .map(([id, n]) => ({q: lesson.final.find(x => x.id === id), n})).filter(x => x.q);
-      return `
-      <div class="lr-panel">
-        <h3 class="lr-h">${esc(lesson.num)} · ${esc(lesson.title)}</h3>
-        <div class="lr-stats">
-          <div><b>${rows.length}</b><span>بدأن</span></div>
-          <div><b>${done.length}</b><span>أكملن</span></div>
-          <div><b>${mast.length}</b><span>أتقنّ</span></div>
-          <div><b>${avg}%</b><span>متوسط أفضل نتيجة</span></div>
-        </div>
-        ${hardest.length ? `<div class="lr-sub">الأسئلة الأكثر خطأً (آخر محاولة)</div>${hardest.map(h => `<div class="lr-hard"><b>${h.n}</b><span>${esc(h.q.q)}</span></div>`).join('')}` : ''}
-        ${rows.length ? `<div class="lr-sub">الطالبات</div>
-        <div class="lr-table">${rows.slice().sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0)).map(r => `
-          <div class="lr-trow"><span class="n">${esc(r.studentName || 'طالبة')}${r.section ? ' · شعبة ' + esc(r.section) : ''}</span>
-          <span class="s">${r.completed ? r.finalScore + '%' : 'قيد التقدم'}</span><span class="m">${r.mastered ? ic('medal', 16) : ''}</span></div>`).join('')}</div>` : '<div class="lr-hint">لم تبدأ أي طالبة هذا الدرس بعد.</div>'}
-      </div>`;
-    }).join('')}
+    ${D.pageHead('لوحة تقدم مسار التعلم', stu.size + ' طالبة · ' + rows.length + ' سجل')}
+    <div class="tchips">
+      ${[['all', 'الكل'], ['1', 'ثاني ١'], ['2', 'ثاني ٢'], ['3', 'ثاني ٣'], ['none', 'بدون شعبة']].map(([v, t]) => `<button class="tchip ${f === v ? 'on' : ''}" data-l="tsec" data-v="${v}">${t}</button>`).join('')}
+    </div>
+    <div class="lr-panel"><h3 class="lr-h">الخريطة الحرارية</h3>
+      <div class="tleg"><i class="a"></i>٨٠٪+ <i class="b"></i>٧٠–٧٩ <i class="c"></i>٥٠–٦٩ <i class="d"></i>أقل من ٥٠ <i class="prog"></i>قيد التقدم <i class="none"></i>لم تبدأ</div>
+      ${list.length ? `<div class="thm"><table>
+        <thead><tr><th class="tn"></th>${cols.map(c => `<th title="${esc(c.title)}" style="--c:${c.theme}"><span>${esc(c.short)}</span></th>`).join('')}</tr></thead>
+        <tbody>${list.map(s => `<tr><th class="tn">${esc(s.name)}</th>${cols.map(c => { const r = s.by[c.id]; return `<td><button class="tc ${cellClass(r)}${sel && sel.uid === s.uid && sel.lid === c.id ? ' sel' : ''}" data-l="tcell" data-u="${esc(s.uid)}" data-c="${esc(c.id)}">${r && r.completed ? (r.finalScore || 0) : ''}</button></td>`; }).join('')}</tr>`).join('')}</tbody>
+      </table></div>` : '<div class="lr-empty">لا توجد سجلات بعد لهذه الشعبة.</div>'}
+      ${sel ? tDetail(sel, stu.get(sel.uid), cols) : '<div class="lr-hint">اضغطي على أي خانة لرؤية التفاصيل والأسئلة التي أخطأت فيها.</div>'}
+    </div>
+    <div class="lr-sub" style="margin:14px 2px 6px">الشعب</div>
+    <div class="tscs">${secs.map(secCard).join('')}</div>
+    <div class="lr-panel" style="margin-top:12px"><h3 class="lr-h">أكثر الأسئلة خطأً${f === 'all' ? '' : ' · ' + (SEC_LABEL[f === 'none' ? '' : f])}</h3>
+      ${hard.length ? hard.map(h => `<div class="lr-hard"><b>${h.n}</b><span>${esc(plain(h.q.q)).slice(0, 140)}<small> · ${esc(h.unit.title)}</small></span></div>`).join('') : '<div class="lr-empty">لا بيانات كافية بعد.</div>'}
+    </div>
+    <div class="lr-panel"><h3 class="lr-h">طالبات يحتجن دعمًا</h3>
+      ${need.length ? need.map(x => `<div class="tneed"><b>${esc(x.s.name)}</b><span>${x.reasons.join(' · ')}</span>${x.avg !== null ? `<em>${x.avg}%</em>` : ''}</div>`).join('') : '<div class="lr-empty">لا توجد طالبات بحاجة لمتابعة حسب البيانات الحالية.</div>'}
+    </div>
+  </div>`;
+}
+function tDetail(sel, s, cols){
+  const c = cols.find(x => x.id === sel.lid), r = s.by[sel.lid];
+  const miss = ((r && r.missed) || []).map(id => qLookup(id)).filter(Boolean);
+  return `<div class="tdet"><b>${esc(s.name)}</b> · ${esc(c ? c.title : '')}
+    ${r ? `<div class="tdet-g"><span>النتيجة <em>${r.completed ? (r.finalScore || 0) + '%' : '—'}</em></span><span>المحاولات <em>${r.attempts || 0}</em></span><span>اللعبة <em>${r.gameScore || 0}</em></span><span>${r.mastered ? 'أتقنت' : 'لم تتقن'}</span></div>
+    ${miss.length ? `<div class="lr-sub">أسئلة أخطأت فيها</div>${miss.map(m => `<div class="lr-hard"><b>✕</b><span>${esc(plain(m.q.q)).slice(0, 160)}</span></div>`).join('')}` : (r.completed ? '<div class="lr-hint">لا أخطاء في آخر محاولة.</div>' : '')}` : '<div class="lr-hint">لم تبدأ هذه المحطة بعد.</div>'}
   </div>`;
 }
 
@@ -1196,6 +1267,8 @@ function onClick(e){
   if(!el || el.disabled) return;
   const a = el.dataset.l;
   if(a === 'open'){ D.openLesson(el.dataset.id); return; }
+  if(a === 'tsec'){ LS.tsec = el.dataset.v; LS.tcell = null; LS.root.innerHTML = viewTeacher(); return; }
+  if(a === 'tcell'){ LS.tcell = {uid: el.dataset.u, lid: el.dataset.c}; const sc = LS.root.querySelector('.thm'); const x = sc ? sc.scrollLeft : 0; LS.root.innerHTML = viewTeacher(); const n = LS.root.querySelector('.thm'); if(n) n.scrollLeft = x; return; }
   if(a === 'goto'){ LS.stepIdx = Number(el.dataset.i); renderStep(); return; }
   if(a === 'next'){ advance(); return; }
   if(a === 'hook'){ LS.hook = Number(el.dataset.i); document.getElementById('lr-body').innerHTML = stepIntro(findLesson(LS.lessonId)); return; }
