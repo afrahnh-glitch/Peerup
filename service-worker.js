@@ -10,7 +10,7 @@
    وعند أول تفعيل لنسخة جديدة من هذا الملف تُحدَّث الصفحات المفتوحة مرة وحدة.
    (تغيير CACHE_VERSION مو شرط لكل تحديث بعد الآن؛ يكفي لو غيّرتِ هذا الملف.)
    ================================================================== */
-const CACHE_VERSION = 'peerup-cache-v14';
+const CACHE_VERSION = 'peerup-cache-v15';
 
 const PRECACHE_URLS = [
   './',
@@ -23,6 +23,7 @@ const PRECACHE_URLS = [
   './vendor/gsap.min.js',
   './learn-content.js',
   './learn-content5.js',
+  './learn-final-data.js',
   './learn-content1.js',
   './learn-content2.js',
   './learn-content3.js',

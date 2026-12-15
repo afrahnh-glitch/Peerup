@@ -7,6 +7,7 @@
    ================================================================== */
 import { UNITS, GAME_ROUNDS, PASS_SCORE } from './learn-content.js';
 import { ART, LESSON_ART, BOSS_ART } from './learn-art.js';
+import { FX_SECONDS, FX_MCQ, FX_TF, FX_CAL_SVG } from './learn-final-data.js';
 const art = (n) => ART[n] || '';
 const artOf = (id) => art(LESSON_ART[id] || 'sparkles');
 const bossArt = (u) => art(BOSS_ART[u.id] || 'dragon-face');
@@ -282,6 +283,7 @@ function themeFollow(on){
 }
 function cleanup(){
   themeFollow(false); depthFollow(false);
+  if(LS.fxTimer){ clearInterval(LS.fxTimer); LS.fxTimer = 0; }
   if(LS.sim){ cancelAnimationFrame(LS.sim.raf); LS.sim = null; }
   if(LS.game && LS.game.timer){ clearTimeout(LS.game.timer); }
   if(LS.game && LS.game.raf){ cancelAnimationFrame(LS.game.raf); }
@@ -399,6 +401,7 @@ function viewPath(){
     </div>
     ${diagCardHtml()}
     ${UNITS.map((u, i) => mpWorld(u, i)).join('')}
+    ${fxCardHtml()}
     <div class="mp-soon">${ic('lock', 16)}<span>عوالم جديدة قادمة قريبًا</span></div>
   </div>`;
 }
@@ -469,6 +472,246 @@ async function diagFinish(){
   <button class="btn lr-cta" data-l="diag-map">العودة للخريطة</button>`;
   animIn(document.getElementById('lr-body'), '.lr-banner,.lr-panel,.lr-two');
 }
+/* ==================================================================
+   تدربي على الاختبار النهائي — محاكاة بنية الاختبار (32 اختيار + 12 صح/خطأ + مقاليان)
+   تُفتح بعد إكمال كل المحطات والزعماء. الأسئلة من بنك الاختبارات التحصيلية فقط.
+   السجل يُحفظ في learnProgress باسم {uid}_final (نفس مخطط الحقول المسموح به في القواعد).
+   ================================================================== */
+const FX_NOSHUF = /جميع|كل ما|كلا|الإجابتان|لا شيء|لا شئ|ليس|معًا|معا/;
+const FX_LRI = (s) => '⁦' + s + '⁩';
+const fxKey = () => 'peerup_fx_' + (((D.getState().profile) || {}).uid || 'guest');
+function fxProgress(){
+  let done = 0, total = 0;
+  UNITS.forEach(u => {
+    u.lessons.forEach(l => { total++; if(statusOf(l.id) === 'done') done++; });
+    if(u.boss && u.bank){ total++; if((LS.progress[bossId(u)] || {}).completed) done++; }
+  });
+  return {done, total, open: total > 0 && done >= total};
+}
+function fxCardHtml(){
+  const p = fxProgress(), r = LS.progress.final;
+  if(!p.open){
+    return `<div class="fx-card lock"><div class="fx-ic">${ic('lock', 26)}</div><div class="fx-ct"><b>تدربي على الاختبار النهائي</b>
+      <span>يُفتح بعد إكمال كل الرحلات والزعماء · ${p.done} من ${p.total}</span><div class="lr-bar"><span style="width:${Math.round(p.done / p.total * 100)}%"></span></div></div></div>`;
+  }
+  return `<div class="fx-card"><div class="fx-ic">${ic('target', 26)}</div><div class="fx-ct"><b>تدربي على الاختبار النهائي</b>
+    <span>46 بندًا بنفس بنية الاختبار · ساعتان${r && r.completed ? ' · أفضل نتيجة ' + r.finalScore + '%' : ''}</span></div>
+    <button class="btn btn-primary mp-go" data-l="fx-intro">ادخلي</button></div>`;
+}
+function fxDraft(){
+  try{ const d = JSON.parse(localStorage.getItem(fxKey()) || 'null'); return d && Array.isArray(d.list) && d.start ? d : null; }catch(_e){ return null; }
+}
+function fxSave(){ const f = LS.fx; if(!f || f.done) return; try{ localStorage.setItem(fxKey(), JSON.stringify({start: f.start, list: f.list, ans: f.ans, idx: f.idx})); }catch(_e){} }
+function fxClock(s){ const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); }
+
+/* ---------- بناء المحاولة: ≈80% من بنود الاختبار نفسه + بنود إضافية من البنك، بترتيب جديد ---------- */
+function fxMcqItem(q, ch){
+  let idx = q.options.map((_, i) => i);
+  if(!q.options.some(o => FX_NOSHUF.test(o))) idx = shuffle(idx);
+  return {kind: 'mcq', id: q.id, ch, q: q.q, options: idx.map(i => q.options[i]), answer: idx.indexOf(q.answer), why: q.why};
+}
+function fxBuild(){
+  const all = UNITS.flatMap(u => (u.bank || []).map(q => ({q, ch: Number(u.id.slice(1))})));
+  const byId = new Map(all.map(x => [x.q.id, x]));
+  const tfIds = new Set(FX_TF.map(t => t.id)), exIds = new Set(FX_MCQ);
+  let extra = all.filter(x => !x.q.fig && !x.q.rawOptions && !x.q.letters && (x.q.type || 'mcq') === 'mcq' && !exIds.has(x.q.id) && !tfIds.has(x.q.id));
+  const take = (ch) => { const pool = shuffle(extra.filter(x => ch === 0 || x.ch === ch)); const p = pool[0]; if(p) extra = extra.filter(x => x !== p); return p; };
+  const mcq = [];
+  for(let ch = 1; ch <= UNITS.length; ch++){
+    const ex = shuffle(FX_MCQ.filter(id => byId.has(id) && byId.get(id).ch === ch));
+    ex.slice(1).forEach(id => mcq.push(fxMcqItem(byId.get(id).q, ch)));
+    const add = take(ch);
+    if(add) mcq.push(fxMcqItem(add.q, ch)); else if(ex.length) mcq.push(fxMcqItem(byId.get(ex[0]).q, ch));
+  }
+  const tf = shuffle(FX_TF).slice(0, 10).map(t => {
+    const src = byId.get(t.id);
+    return {kind: 'tf', id: src ? t.id : 'x' + t.id, ch: t.ch, q: t.q, answer: t.a, why: src ? src.q.why : 'راجعي دروس الفصل ' + t.ch + '.'};
+  });
+  const used = new Set(tf.map(t => t.ch));
+  for(let n = 0; n < 2; n++){
+    const pool = shuffle(extra.filter(x => !used.has(x.ch)));
+    const x = pool[0] || shuffle(extra)[0]; if(!x) break;
+    extra = extra.filter(y => y !== x); used.add(x.ch);
+    const q = x.q, ok = Math.random() < .5, right = q.options[q.answer];
+    const wrong = shuffle(q.options.filter((_, i) => i !== q.answer))[0];
+    tf.push({kind: 'tf', id: q.id, ch: x.ch, q: '«' + plain(q.q) + '» الإجابة الصحيحة هي: ' + (ok ? right : wrong), answer: ok,
+      why: 'الإجابة الصحيحة: ' + esc(right) + '. ' + q.why});
+  }
+  const K = [295, 300, 305, 310, 315, 320, 325, 330, 335][Math.floor(Math.random() * 9)];
+  const essay = [
+    {kind: 'num', id: 'xk', ch: 6, q: 'حوّلي درجة الحرارة ' + FX_LRI(K + ' K') + ' إلى مقياس سلسيوس.', answer: K - 273, unit: '°C', why: 'T(°C) = T(K) − 273 ⇒ ' + FX_LRI(K + ' − 273 = ' + (K - 273) + ' °C')},
+    {kind: 'self', id: 'xdev', ch: 6, q: 'ما اسم الجهاز الموضح في الصورة، وفيم يُستخدم؟', fig: FX_CAL_SVG,
+      model: 'الجهاز: المسعر الحراري. يُستخدم لقياس التغير في الطاقة الحرارية (كمية الحرارة المنتقلة) وإيجاد الحرارة النوعية للمادة.'},
+  ];
+  return [...shuffle(mcq), ...shuffle(tf), ...essay];
+}
+function fxScore(it, a){
+  a = a || {};
+  if(it.kind === 'mcq') return a.pick === it.answer;
+  if(it.kind === 'tf') return a.pick !== undefined && (a.pick === 1) === it.answer;
+  if(it.kind === 'num'){ const v = normNum(a.num); return !isNaN(v) && Math.abs(v - it.answer) <= 0.5; }
+  if(it.kind === 'self') return a.self === 1;
+  return false;
+}
+const fxDone = (a) => !!a && (a.pick !== undefined || (a.num !== undefined && String(a.num).trim() !== '') || a.self !== undefined);
+
+/* ---------- الصفحات ---------- */
+function fxIntro(){
+  if(!fxProgress().open){ D.showToast('يُفتح بعد إكمال كل الرحلات والزعماء.'); return; }
+  const dr = fxDraft(), r = LS.progress.final;
+  setAccent('final');
+  const left = dr ? Math.max(0, FX_SECONDS - Math.floor((Date.now() - dr.start) / 1000)) : 0;
+  LS.root.innerHTML = `<div class="content-app lr">${D.pageHead('تدربي على الاختبار النهائي', 'محاكاة قريبة من اختبار الفصل')}
+    <div class="lr-panel"><h3 class="lr-h">قبل أن تبدئي</h3>
+      <ul class="lr-list">
+        <li>46 بندًا: 32 اختيارًا من متعدد، و12 صحًّا أو خطأ، وسؤالان مقاليان.</li>
+        <li>بنود قريبة جدًا من الاختبار النهائي، وبترتيب مختلف في كل محاولة.</li>
+        <li>الزمن ساعتان، وتنتهي المحاولة تلقائيًا. إن خرجتِ يستمر الوقت.</li>
+        <li>لا يظهر الصواب إلا بعد إنهاء الاختبار.</li>
+        <li>يظهر اسمك علامةً مائية على الأسئلة، ولا يجوز تصويرها أو مشاركتها.</li>
+      </ul>
+      ${r && r.completed ? `<div class="lr-chip ok">أفضل نتيجة: ${r.finalScore}%</div>` : ''}
+    </div>
+    ${dr ? `<div class="lr-panel fx-draft"><b>لديك محاولة غير مكتملة</b><span>${left > 0 ? 'المتبقي ' + fxClock(left) : 'انتهى وقتها'}</span>
+      <button class="btn btn-primary lr-cta" data-l="fx-resume">${left > 0 ? 'تابعي المحاولة' : 'اعرضي النتيجة'}</button></div>` : ''}
+    <button class="btn ${dr ? '' : 'btn-primary'} lr-cta" data-l="fx-start">${dr ? 'ابدئي محاولة جديدة' : 'ابدئي الاختبار'}</button>
+    <button class="btn lr-cta" data-l="fx-exit">العودة للخريطة</button></div>`;
+  animIn(LS.root, '.lr-panel');
+}
+function fxStart(){
+  LS.fx = {list: fxBuild(), ans: {}, idx: 0, start: Date.now(), conf: false, done: false};
+  fxSave(); fxShell();
+}
+function fxResume(){
+  const d = fxDraft(); if(!d){ fxStart(); return; }
+  LS.fx = {list: d.list, ans: d.ans || {}, idx: Math.min(d.idx || 0, d.list.length - 1), start: d.start, conf: false, done: false};
+  if(Date.now() - d.start >= FX_SECONDS * 1000){ fxFinish(); return; }
+  fxShell();
+}
+function fxWatermark(){
+  const p = (D.getState().profile) || {};
+  const label = String(p.displayName || 'PeerUp') + ' · ' + String(p.uid || '').slice(-4);
+  const x = label.replace(/[&<>"']/g, '');
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='230' height='150'><text x='115' y='78' text-anchor='middle' transform='rotate(-24 115 75)' font-family='Tajawal,Arial,sans-serif' font-size='15' font-weight='700' fill='#7a6bb8' fill-opacity='.16'>${x}</text></svg>`;
+  return `<div class="fx-wm" aria-hidden="true" style="background-image:url(&quot;data:image/svg+xml,${encodeURIComponent(svg)}&quot;)"></div>`;
+}
+function fxShell(){
+  setAccent('final');
+  LS.root.innerHTML = `<div class="content-app lr fx">
+    ${fxWatermark()}
+    <div class="fx-bar"><span class="fx-time" id="fx-time">${fxClock(FX_SECONDS)}</span><span id="fx-pos"></span><button class="fx-exit" data-l="fx-exit">خروج مؤقت</button></div>
+    <div id="fx-main"></div></div>`;
+  fxRenderQ();
+  if(LS.fxTimer) clearInterval(LS.fxTimer);
+  LS.fxTimer = setInterval(fxTick, 1000); fxTick();
+}
+function fxTick(){
+  const f = LS.fx, el = document.getElementById('fx-time');
+  if(!f || f.done || !el){ clearInterval(LS.fxTimer); LS.fxTimer = 0; return; }
+  const left = Math.max(0, FX_SECONDS - Math.floor((Date.now() - f.start) / 1000));
+  el.textContent = fxClock(left); el.classList.toggle('warn', left <= 600);
+  if(left <= 0){ clearInterval(LS.fxTimer); LS.fxTimer = 0; D.showToast('انتهى الوقت. جارٍ احتساب نتيجتك.'); fxFinish(); }
+}
+function fxRenderQ(){
+  const f = LS.fx, host = document.getElementById('fx-main'); if(!host) return;
+  const n = f.list.length, it = f.list[f.idx], a = f.ans[f.idx] || {};
+  const answered = f.list.filter((_, i) => fxDone(f.ans[i])).length;
+  const pos = document.getElementById('fx-pos'); if(pos) pos.textContent = 'س ' + (f.idx + 1) + ' / ' + n + ' · أجبتِ ' + answered;
+  if(f.conf){
+    const rest = n - answered;
+    host.innerHTML = `<div class="lr-panel"><h3 class="lr-h">إنهاء الاختبار؟</h3>
+      <p class="lr-hint">${rest ? 'بقي ' + rest + ' بندًا بلا إجابة. ' : ''}بعد الإنهاء تظهر النتيجة والإجابات الصحيحة، ولا يمكن التعديل.</p></div>
+      <div class="lr-two"><button class="btn lr-cta" data-l="fx-cancel">رجوع للأسئلة</button><button class="btn btn-primary lr-cta" data-l="fx-confirm">أنهي الاختبار</button></div>`;
+    return;
+  }
+  const part = it.kind === 'mcq' ? 'اختيار من متعدد' : it.kind === 'tf' ? 'صح أو خطأ' : 'مقالي';
+  let body = '';
+  if(it.kind === 'mcq'){
+    body = `<div class="lr-opts">${it.options.map((o, i) => `<button class="lr-opt ${a.pick === i ? 'sel' : ''}" data-l="fx-pick" data-i="${i}">${optHtml(o)}</button>`).join('')}</div>`;
+  } else if(it.kind === 'tf'){
+    body = `<div class="lr-opts two">${[[1, 'صح'], [0, 'خطأ']].map(([v, l]) => `<button class="lr-opt ${a.pick === v ? 'sel' : ''}" data-l="fx-pick" data-i="${v}">${l}</button>`).join('')}</div>`;
+  } else if(it.kind === 'num'){
+    body = `<div class="lr-numrow"><input type="text" inputmode="decimal" id="fx-num" class="lr-numinput" placeholder="الناتج" value="${esc(a.num || '')}" autocomplete="off"><span class="lr-uni">${esc(it.unit)}</span></div>
+      <p class="lr-hint">اكتبي الناتج النهائي فقط.</p>`;
+  } else {
+    body = `<textarea id="fx-txt" class="fx-txt" rows="3" placeholder="اكتبي اسم الجهاز واستخدامه">${esc(a.txt || '')}</textarea>
+      ${a.shown ? `<div class="lr-fb good"><b>الإجابة النموذجية:</b> ${esc(it.model)}</div>
+        <p class="lr-hint">قارني إجابتك بالنموذج وقيّمي نفسك بصدق:</p>
+        <div class="lr-opts two"><button class="lr-opt ${a.self === 1 ? 'sel' : ''}" data-l="fx-self" data-v="1">إجابتي صحيحة</button><button class="lr-opt ${a.self === 0 ? 'sel' : ''}" data-l="fx-self" data-v="0">تحتاج مراجعة</button></div>`
+      : `<button class="btn lr-cta" data-l="fx-reveal">اعرضي الإجابة النموذجية وقيّمي نفسك</button>`}`;
+  }
+  const last = f.idx === n - 1;
+  host.innerHTML = `<div class="lr-panel">
+      <div class="lr-fprog"><span>${part} · الفصل ${it.ch}</span><div class="lr-bar"><span style="width:${Math.round((f.idx + 1) / n * 100)}%"></span></div></div>
+      <p class="lr-q">${esc(it.q)}</p>
+      ${it.fig ? `<div class="lr-qfigwrap fx-fig">${it.fig}</div>` : ''}
+      ${body}
+    </div>
+    <div class="lr-two"><button class="btn lr-cta" data-l="fx-prev" ${f.idx === 0 ? 'disabled' : ''}>السابق</button>
+      ${last ? `<button class="btn btn-primary lr-cta" data-l="fx-finish">إنهاء الاختبار</button>` : `<button class="btn btn-primary lr-cta" data-l="fx-next">التالي</button>`}</div>
+    <details class="fx-map"><summary>خريطة الأسئلة</summary>
+      <div class="fx-grid">${f.list.map((_, i) => `<button class="fx-chip ${fxDone(f.ans[i]) ? 'on' : ''} ${i === f.idx ? 'cur' : ''}" data-l="fx-go" data-i="${i}">${i + 1}</button>`).join('')}</div>
+      <button class="btn lr-cta" data-l="fx-finish">إنهاء الاختبار</button></details>`;
+}
+function fxSetAns(patch){ const f = LS.fx; if(!f || f.done) return; f.ans[f.idx] = Object.assign({}, f.ans[f.idx] || {}, patch); fxSave(); }
+const fxCorrectText = (it) => it.kind === 'mcq' ? it.options[it.answer] : it.kind === 'tf' ? (it.answer ? 'صح' : 'خطأ') : it.kind === 'num' ? it.answer + ' ' + it.unit : it.model;
+function fxYourText(it, a){
+  a = a || {};
+  if(it.kind === 'mcq') return a.pick === undefined ? 'لم تجيبي' : it.options[a.pick];
+  if(it.kind === 'tf') return a.pick === undefined ? 'لم تجيبي' : (a.pick === 1 ? 'صح' : 'خطأ');
+  if(it.kind === 'num') return String(a.num || '').trim() ? a.num + ' ' + it.unit : 'لم تجيبي';
+  return a.self === 1 ? 'قيّمتِها صحيحة' : a.self === 0 ? 'قيّمتِها تحتاج مراجعة' : 'لم تقيّميها';
+}
+async function fxFinish(){
+  const f = LS.fx; if(!f || f.done) return;
+  f.done = true; clearInterval(LS.fxTimer); LS.fxTimer = 0;
+  try{ localStorage.removeItem(fxKey()); }catch(_e){}
+  const res = f.list.map((it, i) => ({it, a: f.ans[i], ok: fxScore(it, f.ans[i])}));
+  const total = res.length, correct = res.filter(r => r.ok).length, score = Math.round(correct / total * 100);
+  const missed = res.filter(r => !r.ok).map(r => r.it.id).slice(0, 30);
+  const p = (D.getState().profile) || {}, prev = LS.progress.final || null;
+  const better = !prev || score >= (prev.finalScore || 0);
+  const rec = {
+    studentUid: p.uid, studentName: String(p.displayName || '').slice(0, 60), section: String(p.section || ''),
+    unitId: 'final', lessonId: 'final', maxStep: 0, checkCorrect: 0, checkTotal: 0, gameScore: 0,
+    finalScore: better ? score : prev.finalScore, finalCorrect: better ? correct : prev.finalCorrect, finalTotal: better ? total : prev.finalTotal,
+    missed: better ? missed : (prev.missed || []),
+    attempts: ((prev && prev.attempts) || 0) + 1, mastered: false, completed: true, completedAtMs: Date.now(),
+    createdAtMs: (prev && prev.createdAtMs) || Date.now(), updatedAtMs: Date.now(),
+  };
+  LS.progress.final = rec;
+  try{ if(!LS.guest) await D.fs.setDoc(D.fs.doc(D.db, 'learnProgress', rec.studentUid + '_final'), rec); }
+  catch(err){ D.showToast('تعذّر حفظ نتيجتك على الخادم، لكنها ظاهرة لك الآن.'); }
+  const used = Math.min(FX_SECONDS, Math.floor((Date.now() - f.start) / 1000));
+  const rows = UNITS.map((u, i) => {
+    const rs = res.filter(r => r.it.ch === i + 1), c = rs.filter(r => r.ok).length, t = rs.length;
+    const pc = t ? c / t : 1, lvl = pc >= .8 ? 'strong' : pc >= .6 ? 'mid' : 'weak';
+    return {u, c, t, lvl};
+  }).filter(r => r.t);
+  const wrong = res.filter(r => !r.ok);
+  setAccent('final');
+  LS.root.innerHTML = `<div class="content-app lr">${D.pageHead('نتيجة التدريب', 'تدربي على الاختبار النهائي')}
+    <div class="lr-panel lr-result ${score >= 80 ? 'pass' : ''}">
+      ${score >= 80 ? `<div class="lr-bigmedal">${ic('medal', 54)}</div>` : ''}
+      <div class="lr-score" id="fx-sc">0%</div>
+      <div>${correct} من ${total} بندًا صحيحًا · الزمن ${fxClock(used)}</div>
+      ${prev && !better ? `<p class="lr-hint">أفضل نتيجة لك ${prev.finalScore}%.</p>` : ''}
+    </div>
+    <div class="lr-panel"><h3 class="lr-h">مستواك في كل فصل</h3>
+      <div class="mp-dg-rows">${rows.map(r => `<div class="mp-dg-r ${r.lvl}" style="--w1:${r.u.theme[0]}"><i></i><span>${esc(r.u.title)}</span><em>${LVL[r.lvl]} · ${r.c}/${r.t}</em></div>`).join('')}</div>
+      <p class="lr-hint">${rows.filter(r => r.lvl !== 'strong').length ? 'راجعي أولًا: ' + rows.filter(r => r.lvl !== 'strong').sort((x, y) => x.c / x.t - y.c / y.t).map(r => esc(r.u.title)).join(' ← ') : 'أداؤك قوي في كل الفصول.'}</p></div>
+    ${wrong.length ? `<div class="lr-panel"><h3 class="lr-h">راجعي هذه البنود (${wrong.length})</h3>${wrong.map(r => `<div class="lr-review">
+      <div class="lr-qbadge">الفصل ${r.it.ch}</div><p class="lr-q">${esc(r.it.q)}</p>
+      <p class="fx-yours">إجابتك: <b>${r.it.kind === 'mcq' ? optHtml(fxYourText(r.it, r.a)) : esc(fxYourText(r.it, r.a))}</b></p>
+      <div class="lr-fb good"><b>الصواب: ${r.it.kind === 'mcq' ? optHtml(fxCorrectText(r.it)) : esc(fxCorrectText(r.it))}</b>${r.it.why ? '<br>' + r.it.why : ''}</div></div>`).join('')}</div>` : '<div class="lr-panel"><p class="lr-hint">لا أخطاء. ممتاز!</p></div>'}
+    <div class="lr-two"><button class="btn lr-cta" data-l="fx-start">${ic('redo', 16)} محاولة جديدة</button><button class="btn btn-primary lr-cta" data-l="fx-exit">العودة للخريطة</button></div></div>`;
+  animIn(LS.root, '.lr-panel,.lr-two');
+  countTo(document.getElementById('fx-sc'), score, '%');
+  if(score >= 80) setTimeout(confetti, 250);
+  window.scrollTo(0, 0);
+}
+function fxExit(){ clearInterval(LS.fxTimer); LS.fxTimer = 0; LS.root = null; LS.view = null; D.goPath(); }
+
 /* ---------- الزعيم ---------- */
 function bossIntro(lesson){
   const rec = LS.progress[lesson.id];
@@ -1165,6 +1408,7 @@ function tCols(){
     const bs = bossOf(u); if(bs) cols.push({id: bs.id, short: 'زعيم', title: 'زعيم ' + u.title, theme: u.theme[1], boss: true, unit: u});
   });
   cols.unshift({id: 'diag', short: 'تشخيص', title: 'الاختبار التشخيصي', theme: '#64748b', diag: true});
+  cols.push({id: 'final', short: 'نهائي', title: 'التدريب على الاختبار النهائي', theme: '#0F7B5F'});
   return cols;
 }
 function qLookup(id){ for(const u of UNITS){ const q = (u.bank || []).find(x => x.id === id); if(q) return {q, unit: u}; } return null; }
@@ -1215,7 +1459,7 @@ function viewTeacher(){
   const hard = Object.entries(miss).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([id, n]) => ({n, ...qLookup(id)})).filter(h => h.q);
   // طالبات يحتجن دعمًا
   const need = list.map(s => {
-    const rs = Object.values(s.by).filter(r => r.lessonId !== 'diag');
+    const rs = Object.values(s.by).filter(r => r.lessonId !== 'diag' && r.lessonId !== 'final');
     const dn = rs.filter(r => r.completed);
     const low = dn.filter(r => (r.finalScore || 0) < 60).length;
     const stuck = rs.filter(r => (r.attempts || 0) >= 2 && !r.mastered).length;
@@ -1290,6 +1534,19 @@ function onClick(e){
   if(a === 'retry'){ startFinal(findLesson(LS.lessonId)); return; }
   if(a === 'share'){ D.openShare(findLesson(LS.lessonId).shareHint); return; }
   if(a === 'finish'){ D.goPath(); return; }
+  if(a === 'fx-intro'){ fxIntro(); return; }
+  if(a === 'fx-start'){ fxStart(); return; }
+  if(a === 'fx-resume'){ fxResume(); return; }
+  if(a === 'fx-exit'){ fxExit(); return; }
+  if(a === 'fx-pick'){ fxSetAns({pick: Number(el.dataset.i)}); fxRenderQ(); return; }
+  if(a === 'fx-prev'){ if(LS.fx.idx > 0){ LS.fx.idx--; fxSave(); fxRenderQ(); window.scrollTo(0, 0); } return; }
+  if(a === 'fx-next'){ if(LS.fx.idx < LS.fx.list.length - 1){ LS.fx.idx++; fxSave(); fxRenderQ(); window.scrollTo(0, 0); } return; }
+  if(a === 'fx-go'){ LS.fx.idx = Number(el.dataset.i); fxSave(); fxRenderQ(); window.scrollTo(0, 0); return; }
+  if(a === 'fx-reveal'){ fxSetAns({shown: true}); fxRenderQ(); return; }
+  if(a === 'fx-self'){ fxSetAns({self: Number(el.dataset.v)}); fxRenderQ(); return; }
+  if(a === 'fx-finish'){ LS.fx.conf = true; fxRenderQ(); window.scrollTo(0, 0); return; }
+  if(a === 'fx-cancel'){ LS.fx.conf = false; fxRenderQ(); return; }
+  if(a === 'fx-confirm'){ fxFinish(); return; }
   if(a === 'diag-start'){ diagStart(); return; }
   if(a === 'diag-map'){ LS.dg = false; LS.root = null; LS.view = null; D.goPath(); return; }
   if(a === 'game-start'){ startGame(); return; }
@@ -1334,6 +1591,8 @@ function onInput(e){
   if(e.target.id === 'lr-B'){ setBalance(Number(e.target.value)); return; }
   if(e.target.id === 'lr-M'){ setMeltQ(Number(e.target.value)); return; }
   if(e.target.id === 'lr-num' && LS.q) LS.q.num = e.target.value;
+  if(e.target.id === 'fx-num') fxSetAns({num: e.target.value});
+  if(e.target.id === 'fx-txt') fxSetAns({txt: e.target.value});
 }
 
 
