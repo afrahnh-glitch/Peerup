@@ -1224,7 +1224,7 @@ function viewLanding(){
 
   <!-- المشهد ١: الصدمة -->
   <section class="hm-sc s1" id="landing-top">
-    <p class="hm-eyebrow rv">PeerUp · نرتقي معًا</p>
+    <p class="hm-eyebrow hm-by rv"><b>أ. أفراح الحربي</b><span>الثانوية الثانية في عنيزة</span></p>
     <div class="hm-qs rv">
       <svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true" fill="#FFB703"><path d="M0 30V17C0 7 5 1 15 0l1.5 4C11 5.5 9 9 9 13h7v17zM22 30V17C22 7 27 1 37 0l1.5 4C33 5.5 31 9 31 13h7v17z"/></svg>
       <span>الفيزياء صعبة؟</span>
@@ -1233,9 +1233,6 @@ function viewLanding(){
       <span class="ln a rv">مو لازم تتعلمين</span>
       <span class="ln c rv"><span class="w">لحالك</span><b class="hm-dot"></b></span>
     </h1>
-    <div class="hm-cta rv">
-      <button class="hm-btn hm-guest" data-action="guest-enter">${icon('search', 18)} تصفّحي كزائرة</button>
-    </div>
     <div class="hm-scroll" aria-hidden="true"><span>اسحبي للأسفل</span><i></i></div>
   </section>
 

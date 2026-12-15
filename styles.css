@@ -1507,3 +1507,6 @@ body.guest-on .mp-wh{top:36px}
 .s1 .hm-h1 .a{font-size:clamp(30px,9vw,76px);font-weight:800}
 .s1 .hm-h1 .c{font-size:clamp(70px,22vw,210px)}
 .s1 .hm-cta{margin-top:26px}
+.hm-by{display:flex;flex-direction:column;gap:2px;margin:0 0 clamp(18px,4vh,36px);padding-inline-start:12px;border-inline-start:4px solid var(--ye);opacity:1}
+.hm-by b{font-weight:800;font-size:clamp(18px,5vw,26px);color:var(--ye)}
+.hm-by span{font-weight:700;font-size:clamp(14px,3.8vw,19px);color:#fff}
