@@ -1216,6 +1216,7 @@ function viewLanding(){
   return `
   <div class="hm" dir="rtl">
   <div class="hm-prog" aria-hidden="true"><i></i></div>
+  <i class="hm-spark" aria-hidden="true"></i>
   <header class="landing-topbar" dir="rtl">
     <div class="landing-topbar-brand"><img src="images/logo.png" alt="PeerUp"><span>PeerUp</span></div>
     <button class="landing-topbar-btn" data-action="nav-role-choice">تسجيل الدخول</button>
@@ -1237,7 +1238,7 @@ function viewLanding(){
   </section>
 
   <!-- المشهد ٢: التحوّل -->
-  <section class="hm-sc s2" data-p>
+  <section class="hm-sc s2" data-p data-sx=".22">
     <p class="hm-lead rv">المعرفة ما تنحفظ…</p>
     <div class="hm-travel" aria-label="المعرفة تنتقل">
       <span class="echo e3" aria-hidden="true">تنتقل!</span>
@@ -1249,19 +1250,19 @@ function viewLanding(){
   </section>
 
   <!-- المشهد ٣: الأفعال -->
-  <section class="hm-sc hm-act a1" data-p><div class="hm-wordwrap"><span class="hm-word">اسألي.</span></div><p class="rv">اطرحي سؤالك وتجدين من تجيب من زميلاتك.</p></section>
-  <section class="hm-sc hm-act a2" data-p><div class="hm-wordwrap"><span class="hm-word">اكتشفي.</span></div><p class="rv">دروس بمحطات وزعماء تقودك خطوة بخطوة.</p></section>
-  <section class="hm-sc hm-act a3" data-p><div class="hm-wordwrap"><span class="hm-word">جرّبي.</span></div><p class="rv">ألعاب واختبارات وتحدٍّ أسبوعي ينتظرك.</p></section>
+  <section class="hm-sc hm-act a1" data-p data-sx=".82"><div class="hm-wordwrap"><span class="hm-word">اسألي.</span></div><p class="rv">اطرحي سؤالك وتجدين من تجيب من زميلاتك.</p></section>
+  <section class="hm-sc hm-act a2" data-p data-sx=".18"><div class="hm-wordwrap"><span class="hm-word">اكتشفي.</span></div><p class="rv">دروس بمحطات وزعماء تقودك خطوة بخطوة.</p></section>
+  <section class="hm-sc hm-act a3" data-p data-sx=".8"><div class="hm-wordwrap"><span class="hm-word">جرّبي.</span></div><p class="rv">ألعاب واختبارات وتحدٍّ أسبوعي ينتظرك.</p></section>
 
   <!-- المشهد ٤: الفضول -->
-  <section class="hm-sc s4" data-p>
+  <section class="hm-sc s4" data-p data-sx=".7">
     <div class="hm-q" aria-hidden="true">؟</div>
     <h2 class="hm-h2 rv">كل فكرة<br>تبدأ بسؤال.</h2>
     ${hmArt('newton')}
   </section>
 
   <!-- المشهد ٥: المنصة الحقيقية -->
-  <section class="hm-sc s5" id="hm-discover">
+  <section class="hm-sc s5" id="hm-discover" data-sx=".5">
     <h2 class="hm-h2 rv">هنا تبدأ<br>رحلتك.</h2>
     <div class="hm-collage">
       <figure class="cf c1 rv">${hmImg('images/landing-path.webp', 'واجهة مسار التعلم في PeerUp: اختبار تشخيصي ومحطات الفصل الأول')}<figcaption>مسار التعلم</figcaption></figure>
@@ -1271,7 +1272,7 @@ function viewLanding(){
   </section>
 
   <!-- المشهد ٦: ماذا تفعلين -->
-  <section class="hm-sc s6">
+  <section class="hm-sc s6" data-sx=".15">
     <div class="vb v1 rv"><span class="vw">تعلّمي.</span><p>اكتسبي المعرفة واستكشفي الدروس.</p></div>
     <div class="vb v2 rv"><span class="vw">شاركي.</span><p>اشرحي فكرتك واستفيدي من شروحات الزميلات.</p></div>
     <div class="vb v3 rv"><span class="vw">اسألي.</span><p>اطرحي الأسئلة وناقشي الإجابات.</p></div>
@@ -1279,7 +1280,7 @@ function viewLanding(){
   </section>
 
   <!-- المشهد ٧: القصة -->
-  <section class="hm-sc s7">
+  <section class="hm-sc s7" data-sx=".75">
     <h2 class="hm-h2 rv">فكرة<br>تجمعنا.</h2>
     <p class="hm-p rv">PeerUp مساحة تعليمية تجمع بين الفيزياء والتعلم التشاركي والتقنية، لتمنح الطالبات فرصة التعلم والمشاركة وصناعة المحتوى التعليمي.</p>
     <ul class="hm-tags rv"><li>الفيزياء</li><li>التطوع</li><li>البرمجة</li><li>التعاون</li></ul>
@@ -1290,7 +1291,7 @@ function viewLanding(){
   ${winner ? `<section class="hm-sc hm-win"><div class="rv">${winner}</div></section>` : ''}
 
   <!-- المشهد ٨: أصوات الطالبات -->
-  <section class="hm-sc s8">
+  <section class="hm-sc s8" data-sx=".5">
     <h2 class="hm-h2 rv">كل تجربة<br>تضيف لنا شيئًا.</h2>
     <form id="landingCommentForm" class="landing-comment-form rv">
       <label class="landing-field-label" for="commenterName">الاسم</label>
@@ -1338,11 +1339,41 @@ function initLanding(){
   if(reduce || !('IntersectionObserver' in window)){ root.classList.remove('js'); rvs.forEach(el => el.classList.add('in')); ps.forEach(el => el.style.setProperty('--p', .5)); return; }
   hmIO = new IntersectionObserver((es) => es.forEach(en => { if(en.isIntersecting){ en.target.classList.add('in'); hmIO.unobserve(en.target); } }), {rootMargin: '0px 0px -8% 0px', threshold: .08});
   rvs.forEach(el => hmIO.observe(el));
+  /* الشرارة: تتبع منتصف الشاشة وتنساب أفقيًا بين مراسي المشاهد (مرساة أولى وأخيرة = نقطتا العنوان) */
+  const spark = root.querySelector('.hm-spark'); let anchors = [], rootTop = 0;
+  const measure = () => {
+    const rr = root.getBoundingClientRect(), sy = window.scrollY, W = rr.width; rootTop = rr.top + sy;
+    const pt = (el) => { const r = el.getBoundingClientRect(); return {x: r.left - rr.left + r.width / 2, y: r.top + sy - rootTop + r.height / 2}; };
+    const a = [], d1 = root.querySelector('.s1 .hm-dot'), d9 = root.querySelector('.s9 .hm-dot');
+    if(d1) a.push(pt(d1));
+    root.querySelectorAll('[data-sx]').forEach(s => { const r = s.getBoundingClientRect(); a.push({x: parseFloat(s.dataset.sx) * W, y: r.top + sy - rootTop + r.height / 2}); });
+    if(d9) a.push(pt(d9));
+    anchors = a.sort((p, q) => p.y - q.y);
+  };
+  const place = (vh, st) => {
+    if(!spark || !anchors.length) return;
+    const first = anchors[0], last = anchors[anchors.length - 1];
+    const c = Math.max(first.y, Math.min(last.y, st + vh * .5 - rootTop));
+    let x = first.x;
+    for(let i = 0; i < anchors.length - 1; i++){
+      const p = anchors[i], q = anchors[i + 1];
+      if(c >= p.y && c <= q.y){ const k = (c - p.y) / Math.max(1, q.y - p.y), e = k * k * (3 - 2 * k); x = p.x + (q.x - p.x) * e; break; }
+      if(c > q.y) x = q.x;
+    }
+    const W = root.clientWidth; x = Math.max(20, Math.min(W - 20, x));
+    spark.style.transform = `translate3d(${(x - 11).toFixed(1)}px,${(c - 11).toFixed(1)}px,0)`;
+  };
+  measure();
+  window.addEventListener('resize', measure);
+  if(window.ResizeObserver) new ResizeObserver(measure).observe(root);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); upd(); });
+  setTimeout(() => { measure(); upd(); }, 700);
   const upd = () => {
     hmRaf = 0;
     const vh = window.innerHeight || 800, st = window.scrollY, H = Math.max(1, document.documentElement.scrollHeight - vh);
     if(bar) bar.style.transform = `scaleX(${Math.min(1, st / H).toFixed(4)})`;
     ps.forEach(el => { const r = el.getBoundingClientRect(); if(r.bottom < -50 || r.top > vh + 50) return; el.style.setProperty('--p', Math.max(0, Math.min(1, (vh - r.top) / (vh + r.height))).toFixed(4)); });
+    place(vh, st);
   };
   hmOnScroll = () => { if(!hmRaf) hmRaf = requestAnimationFrame(upd); };
   window.addEventListener('scroll', hmOnScroll, {passive: true});

@@ -1314,14 +1314,14 @@ body.guest-on .mp-wh{top:36px}
 .lr-empty{font-size:12.5px;color:var(--ink-soft);padding:10px 2px}
 
 /* ===== صفحة الهبوط: Bold Editorial — كل شيء تحت .hm فقط، لا يمس بقية الصفحات ===== */
-.hm{--pu:#2A1B5E;--ye:#FFB703;--bl:#1B3A8C;--pk:#F0A5B9;--gr:#8DBB83;--lv:#EEEBFA;--wh:#fff;--soft:#5B5878;
+.hm{--pu:#2A1B5E;--ye:#FFB703;--bl:#1B3A8C;--pk:#FAF9F5;--gr:#0F7B5F;--lv:#FAF9F5;--wh:#FAF9F5;--soft:#5B5878;position:relative;
   font-family:'Tajawal',sans-serif;text-align:right;overflow-x:clip;background:var(--lv);color:var(--pu);
   width:100vw;max-width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);--padx:max(22px,calc((100% - 1080px)/2))}
 .hm *{box-sizing:border-box}
 .hm :focus-visible{outline:3px solid var(--ye);outline-offset:3px;border-radius:12px}
 .hm-prog{position:fixed;top:0;inset-inline:0;height:5px;z-index:60;background:#0002}
 .hm-prog i{display:block;height:100%;background:var(--ye);transform:scaleX(0);transform-origin:right}
-.hm .landing-topbar{position:static;margin:0;background:var(--bl);border:0;box-shadow:none;backdrop-filter:none;padding-inline:var(--padx)}
+.hm .landing-topbar{position:static;margin:0;background:var(--pu);border:0;box-shadow:none;backdrop-filter:none;padding-inline:var(--padx)}
 .hm .landing-topbar-brand span{color:#fff}
 .hm .landing-topbar-btn{background:var(--ye);color:var(--pu);border:0;font-weight:800;box-shadow:0 3px 0 #b07f00}
 .hm-sc{position:relative;padding:54px var(--padx);overflow:hidden}
@@ -1346,7 +1346,7 @@ body.guest-on .mp-wh{top:36px}
 .hm-dot{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:var(--ye);margin-inline-start:.06em;animation:hmDot 2.4s ease-in-out infinite}
 @keyframes hmDot{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-.18em,-.1em) scale(1.25)}}
 /* ١ */
-.s1{background:var(--bl);color:#fff;min-height:calc(100svh - 56px);display:flex;flex-direction:column;justify-content:center;padding-top:34px;padding-bottom:70px}
+.s1{background:var(--pu);color:#fff;min-height:calc(100svh - 56px);display:flex;flex-direction:column;justify-content:center;padding-top:34px;padding-bottom:70px}
 .hm-h1{margin:0;display:flex;flex-direction:column;line-height:1;font-weight:800}
 .hm-h1 .a{font-size:clamp(36px,11vw,76px)}
 .hm-h1 .b{font-size:clamp(46px,14vw,104px)}
@@ -1355,7 +1355,7 @@ body.guest-on .mp-wh{top:36px}
 .hm-scroll i{width:2px;height:34px;background:#fff;animation:hmScr 1.6s ease-in-out infinite;transform-origin:top}
 @keyframes hmScr{0%{transform:scaleY(0)}60%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
 /* ٢ */
-.s2{background:var(--pk);min-height:88svh;display:flex;flex-direction:column;justify-content:center}
+.s2{background:var(--wh);min-height:88svh;display:flex;flex-direction:column;justify-content:center}
 .hm-travel{position:relative;height:clamp(90px,27vw,230px);margin:6px 0 12px;font-weight:800;font-size:clamp(60px,19vw,200px);line-height:1.15;white-space:nowrap}
 .hm-travel span{position:absolute;inset-inline-start:0;top:0;will-change:transform}
 .hm-travel .main{transform:translateX(calc((var(--p,.5) - .5) * -12vw - 12vw));color:var(--pu)}
@@ -1363,13 +1363,13 @@ body.guest-on .mp-wh{top:36px}
 .hm-travel .e1{opacity:.3;transform:translateX(calc((var(--p,.5) - .5) * -12vw - 12vw + 14vw))}
 .hm-travel .e2{opacity:.16;transform:translateX(calc((var(--p,.5) - .5) * -12vw - 12vw + 28vw))}
 .hm-travel .e3{opacity:.07;transform:translateX(calc((var(--p,.5) - .5) * -12vw - 12vw + 42vw))}
-.hm-lead2{font-weight:700;font-size:clamp(20px,5.4vw,32px);margin:0}.hm-lead2 b{background:var(--pu);color:var(--pk);padding:0 8px;border-radius:8px}
+.hm-lead2{font-weight:700;font-size:clamp(20px,5.4vw,32px);margin:0}.hm-lead2 b{background:var(--pu);color:var(--ye);padding:0 8px;border-radius:8px}
 /* ٣ */
 .hm-act{min-height:74svh;display:flex;flex-direction:column;justify-content:center}
-.hm-act.a1{background:var(--gr);color:var(--pu)}.hm-act.a2{background:var(--bl);color:#fff}.hm-act.a3{background:var(--pu);color:#fff}
+.hm-act.a1{background:var(--wh);color:var(--pu)}.hm-act.a2{background:var(--gr);color:#fff}.hm-act.a3{background:var(--wh);color:var(--pu)}
 .hm-wordwrap{display:block;transform-origin:right center;transform:scale(calc(.78 + var(--p,.5) * .38))}
 .hm-word{display:block;font-weight:800;font-size:clamp(84px,27vw,250px);line-height:1.2;white-space:nowrap}
-.a2 .hm-word{color:var(--ye)}.a3 .hm-word{color:var(--pk)}
+.a2 .hm-word{color:var(--ye)}.a3 .hm-word,.a1 .hm-word{color:var(--pu)}
 .hm-act p{font-size:clamp(17px,4.6vw,24px);font-weight:700;max-width:30ch;margin:14px 0 0}
 .hm-act::after{content:"";position:absolute;width:56vw;max-width:420px;aspect-ratio:1;border-radius:50%;border:3px solid currentColor;opacity:.22;inset-inline-start:-18vw;bottom:-14vw;transform:translateY(calc((var(--p,.5) - .5) * -90px))}
 /* ٤ */
@@ -1381,7 +1381,7 @@ body.guest-on .mp-wh{top:36px}
 .hm-artslot{margin:24px 0 0;position:relative;z-index:2}.hm-artslot.empty{display:none}
 .hm-artslot img{width:min(100%,360px);aspect-ratio:4/5;object-fit:cover;border-radius:26px;display:block;box-shadow:0 14px 0 var(--pu)}
 /* ٥ */
-.s5{background:#fff}
+.s5{background:var(--wh)}
 .hm-collage{position:relative;margin:30px 0 8px;display:grid;gap:26px}
 .cf{margin:0;position:relative}
 .cf img{width:100%;display:block;border-radius:24px;border:4px solid var(--pu);box-shadow:10px 12px 0 var(--ye);background:#fff}
@@ -1390,16 +1390,16 @@ body.guest-on .mp-wh{top:36px}
 .hm.js .cf.rv.in{transform:none}
 .hm .cf.c1.in{transform:rotate(-2deg)}.hm .cf.c2.in{transform:rotate(2.5deg)}.hm .cf.c3.in{transform:rotate(-1.5deg)}
 /* ٦ */
-.s6{background:var(--pu);color:#fff;padding-block:64px;display:flex;flex-direction:column;gap:26px}
+.s6{background:var(--gr);color:#fff;padding-block:64px;display:flex;flex-direction:column;gap:26px}
 .vb .vw{display:block;font-weight:800;font-size:clamp(70px,24vw,190px);line-height:1.1}
 .vb p{margin:2px 0 0;font-size:clamp(16px,4.4vw,22px);font-weight:600;max-width:28ch;opacity:.95}
-.vb.v1 .vw{color:var(--ye)}.vb.v2{text-align:left}.vb.v2 p{margin-inline-start:auto}.vb.v2 .vw{color:var(--pk)}.vb.v3 .vw{color:var(--gr)}.vb.v4{text-align:left}.vb.v4 p{margin-inline-start:auto}.vb.v4 .vw{color:#fff;-webkit-text-stroke:0}
+.vb.v1 .vw{color:var(--ye)}.vb.v2{text-align:left}.vb.v2 p{margin-inline-start:auto}.vb.v2 .vw{color:#fff}.vb.v3 .vw{color:var(--ye)}.vb.v4{text-align:left}.vb.v4 p{margin-inline-start:auto}.vb.v4 .vw{color:#fff;-webkit-text-stroke:0}
 .vb.v2,.vb.v4{direction:rtl}.vb.v2 .vw,.vb.v4 .vw{text-align:left}.vb.v2 p,.vb.v4 p{text-align:left}
 /* ٧ */
-.s7{background:var(--pk);padding-block:64px}
+.s7{background:var(--wh);padding-block:64px}
 .hm-tags{list-style:none;margin:6px 0 22px;padding:0;display:flex;flex-wrap:wrap;gap:10px}
 .hm-tags li{font-weight:800;font-size:clamp(24px,7vw,40px);border:3px solid var(--pu);border-radius:99px;padding:2px 20px 6px}
-.hm-tags li:nth-child(odd){background:var(--pu);color:var(--pk)}
+.hm-tags li:nth-child(odd){background:var(--pu);color:var(--ye)}
 .hm-win{background:var(--lv);padding-block:30px}
 /* ٨ */
 .s8{background:var(--lv);padding-block:64px}
@@ -1473,3 +1473,13 @@ body.guest-on .mp-wh{top:36px}
 .fx-draft{display:flex;flex-direction:column;gap:6px}
 .fx-yours{font-size:13px;color:var(--ink-soft);margin:4px 0}
 .fx-card .mp-go{width:auto;flex:none;padding:10px 16px;font-size:14px;background:var(--accent)!important;color:var(--accent-ink)!important;box-shadow:0 4px 0 #b37f00!important}
+
+/* ===== «شرارة تنتقل»: نقطة ذهبية واحدة تتبع التمرير بين المشاهد + تدفّق «جرّبي» الأصفر ===== */
+.hm-spark{display:none;position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--ye);border:3px solid var(--pu);z-index:4;pointer-events:none;will-change:transform}
+.hm.js .hm-spark{display:block}
+.hm.js .hm-dot{opacity:0}
+.hm-spark::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid var(--ye);opacity:.0;animation:hmPing 2.6s ease-out infinite}
+@keyframes hmPing{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+.hm-act.a3::before{content:"";position:absolute;inset:0;background:var(--ye);clip-path:circle(calc(var(--p,.5) * 230%) at 80% 50%);z-index:0}
+.hm-act.a3>*{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){.hm-spark{display:none !important}.hm .hm-dot{opacity:1 !important}.hm-act.a3::before{clip-path:none}}
