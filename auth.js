@@ -1234,7 +1234,6 @@ function viewLanding(){
       <span class="ln c rv"><span class="w">لحالك</span><b class="hm-dot"></b></span>
     </h1>
     <div class="hm-cta rv">
-      <button class="hm-btn hm-primary" data-action="hm-start">${icon('rocket', 18)} استكشفي PeerUp</button>
       <button class="hm-btn hm-guest" data-action="guest-enter">${icon('search', 18)} تصفّحي كزائرة</button>
     </div>
     <div class="hm-scroll" aria-hidden="true"><span>اسحبي للأسفل</span><i></i></div>
