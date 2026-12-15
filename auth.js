@@ -1225,14 +1225,9 @@ function viewLanding(){
   <!-- المشهد ١: الصدمة -->
   <section class="hm-sc s1" id="landing-top">
     <p class="hm-eyebrow rv">PeerUp · نرتقي معًا</p>
-    <div class="hm-phword rv" role="img" aria-label="الفيزياء">
-      <span class="hm-phw">الفيزياء</span>
-      <svg class="hm-proj" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true" fill="none">
-        <path class="pj" d="M392 188 Q 200 -70 8 188" stroke="#FFB703" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 12"/>
-        <path class="pg" d="M200 59 V188" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-dasharray="4 6"/>
-        <path d="M352 188 A40 40 0 0 0 340 158" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
-        <circle cx="392" cy="188" r="7" fill="#FFB703"/><circle cx="8" cy="188" r="7" fill="#0F7B5F" stroke="#fff" stroke-width="2"/>
-      </svg>
+    <div class="hm-qs rv">
+      <svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true" fill="#FFB703"><path d="M0 30V17C0 7 5 1 15 0l1.5 4C11 5.5 9 9 9 13h7v17zM22 30V17C22 7 27 1 37 0l1.5 4C33 5.5 31 9 31 13h7v17z"/></svg>
+      <span>الفيزياء صعبة؟</span>
     </div>
     <h1 class="hm-h1">
       <span class="ln a rv">مو لازم تتعلمين</span>
