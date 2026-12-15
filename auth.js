@@ -1218,18 +1218,19 @@ function viewLanding(){
   <div class="hm-prog" aria-hidden="true"><i></i></div>
   <i class="hm-spark" aria-hidden="true"></i>
   <header class="landing-topbar" dir="rtl">
-    <div class="landing-topbar-brand"><img src="images/logo.png" alt="PeerUp"><span>PeerUp</span></div>
+    <div class="landing-topbar-brand"><img src="images/logo.png" alt="PeerUp"><span>PeerUp</span><em class="hm-subj">فيزياء</em></div>
     <button class="landing-topbar-btn" data-action="nav-role-choice">تسجيل الدخول</button>
   </header>
 
   <!-- المشهد ١: الصدمة -->
   <section class="hm-sc s1" id="landing-top">
-    <p class="hm-eyebrow rv">PeerUp · نرتقي معًا</p>
+    <p class="hm-eyebrow rv"><span class="hm-phys"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>فيزياء</span><span class="hm-eb2">PeerUp · نرتقي معًا</span></p>
     <h1 class="hm-h1">
       <span class="ln a rv">مو لازم</span>
       <span class="ln b rv">تتعلمين</span>
       <span class="ln c rv"><span class="w">لحالك</span><b class="hm-dot"></b></span>
     </h1>
+    <p class="hm-sub rv">منصة لتعلّم <b>الفيزياء</b> بين الطالبات</p>
     <div class="hm-cta rv">
       <button class="hm-btn hm-primary" data-action="hm-start">${icon('rocket', 18)} استكشفي PeerUp</button>
       <button class="hm-btn hm-guest" data-action="guest-enter">${icon('search', 18)} تصفّحي كزائرة</button>

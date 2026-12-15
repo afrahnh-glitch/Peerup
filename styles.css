@@ -1499,3 +1499,12 @@ body.guest-on .mp-wh{top:36px}
   .s7>.hm-artslot[data-art=galileo]{position:relative;inset:auto;grid-column:2;grid-row:1 / span 5;margin:0;max-width:380px;justify-self:start}
 }
 @media (prefers-reduced-motion:reduce){.hm-q,.hm-artslot[data-art=newton]{transform:none !important}}
+
+/* هوية المادة: فيزياء */
+.hm-eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;opacity:1}
+.hm-phys{display:inline-flex;align-items:center;gap:8px;background:var(--ye);color:var(--pu);font-weight:800;font-size:clamp(20px,5.4vw,28px);padding:4px 18px 8px;border-radius:99px}
+.hm-phys svg{width:1.1em;height:1.1em;flex:none}
+.hm-eb2{font-weight:800;font-size:14px;opacity:.9}
+.hm-sub{margin:14px 0 0;font-weight:700;font-size:clamp(18px,4.8vw,26px)}
+.hm-sub b{color:var(--ye)}
+.hm .landing-topbar-brand .hm-subj{font-style:normal;font-weight:800;font-size:13px;background:var(--ye);color:var(--pu);border-radius:99px;padding:1px 10px 3px}

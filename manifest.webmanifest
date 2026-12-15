@@ -1,7 +1,7 @@
 {
   "name": "PeerUp",
   "short_name": "PeerUp",
-  "description": "منصة تعلم تعاوني بين الطالبات",
+  "description": "منصة لتعلّم الفيزياء تعاونيًا بين الطالبات",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
