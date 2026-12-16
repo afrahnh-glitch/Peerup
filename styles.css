@@ -1511,3 +1511,77 @@ body.guest-on .mp-wh{top:36px}
 .hm-by b{font-weight:800;font-size:clamp(18px,5vw,26px);color:var(--ye)}
 .hm-by span{font-weight:700;font-size:clamp(14px,3.8vw,19px);color:#fff}
 .fx-img{display:block;max-width:100%;max-height:300px;width:auto;height:auto;margin:0 auto;border-radius:12px;background:#fff}
+
+/* ==================================================================
+   V2 — هوية «شرارة تنتقل» داخل المنصة (عيّنة: الرئيسية + مسار الرحلات)
+   مسطّحة: بلا تمويه ولا ظلال ضبابية ولا حركات مستمرة (للسرعة على الآيباد)
+   ================================================================== */
+:root{--v2-badge:#2A1B5E;--v2-pu:#2A1B5E;--v2-ye:#FFB703;--v2-em:#0F7B5F;--v2-wh:#FAF9F5;--v2-ink:#2A1B5E;--v2-line:#2A1B5E;--v2-card:#fff;--v2-sub:#5b5378}
+:root[data-theme="dark"]{--v2-badge:#4B39A0;--v2-ink:#F3EFFF;--v2-line:#6E5FC0;--v2-card:#211943;--v2-sub:#B9B0DA}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--v2-badge:#4B39A0;--v2-ink:#F3EFFF;--v2-line:#6E5FC0;--v2-card:#211943;--v2-sub:#B9B0DA}}
+
+/* الشريط السفلي: لون مصمت بدل التمويه (أثقل شيء على سفاري) */
+.bottomnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--v2-card);border-top:2px solid var(--v2-line);box-shadow:none}
+.navitem.active{background:var(--v2-ye);color:var(--v2-pu)}
+
+/* البطل: بنفسجي مسطح + نقطة الشرارة */
+.v2 .hero.hero-lab{background:var(--v2-pu);box-shadow:none;border-radius:0 0 28px 28px}
+.v2 .hero-lab::before,.v2 .hero-lab .lab-atom,.v2 .hero-lab .hero-stars{display:none}
+.v2 .hero h1{font-size:clamp(26px,7.4vw,40px);font-weight:900;line-height:1.25;color:#fff;margin:6px 0 2px}
+.v2 .hero h1::after,.v2 .guest-hero h2::after{content:"";display:inline-block;width:.32em;height:.32em;border-radius:50%;background:var(--v2-ye);margin-inline-start:.14em;vertical-align:baseline}
+.v2 .hero .sub{color:var(--v2-ye);font-weight:700;font-size:15px;opacity:1}
+.v2 .hero-stat,.v2.hero-lab .hero-stat,.v2 .hero-lab .hero-stat{background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.18);backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:16px}
+.v2 .hero-stat .hs-v{color:var(--v2-ye);font-size:22px;font-weight:900}
+.v2 .hero-stat .hs-ic{color:rgba(255,255,255,.7)}
+.v2 .hero-stat .hs-l{font-size:11px;color:#fff}
+.v2 .guest-hero{background:var(--v2-pu);border-radius:22px;padding:18px}
+.v2 .guest-hero h2{font-size:24px;font-weight:900}
+
+/* المحطة التالية: كتلة زمردية */
+.v2 .lab-resume{background:var(--v2-em);border:0;border-radius:20px;box-shadow:0 5px 0 #0A5A45;margin:6px 0 16px}
+.v2 .lab-resume::after{display:none;animation:none}
+.v2 .lab-resume:active{transform:translateY(4px);box-shadow:0 1px 0 #0A5A45}
+.v2 .lab-rt small{color:#CFF5E8}.v2 .lab-rt b{font-size:17px;font-weight:900}
+.v2 .lab-ring .fg{stroke:var(--v2-ye)}.v2 .lab-resume .chev{color:var(--v2-ye);font-weight:900}
+
+/* تحدي الأسبوع: كتلة صفراء */
+.v2 .challenge-card{background:var(--v2-ye);color:var(--v2-pu);box-shadow:0 5px 0 #C98F00;border-radius:22px}
+.v2 .challenge-card .challenge-tag{color:var(--v2-pu);font-size:14px;font-weight:900;opacity:1}
+.v2 .challenge-rocket{animation:none;opacity:.35}
+.v2 .challenge-btn{background:var(--v2-pu);color:#fff;font-weight:800;box-shadow:none}
+.v2 .challenge-answers-link{color:var(--v2-pu);font-weight:800}
+
+/* البطاقات: حد بنفسجي وظل مصمت بلا تمويه */
+.v2 .qa-card{background:var(--v2-card);border:2px solid var(--v2-line);border-radius:18px;box-shadow:0 4px 0 var(--v2-line);transition:transform .12s ease,box-shadow .12s ease}
+.v2 .qa-card:hover{transform:none;box-shadow:0 4px 0 var(--v2-line)}
+.v2 .qa-card:active{transform:translateY(3px);box-shadow:0 1px 0 var(--v2-line)}
+.v2 .qa-title{color:var(--v2-ink);font-weight:800;font-size:14px}
+.v2 .qa-sub{color:var(--v2-sub)}
+.v2 .qa-card .chev{color:var(--v2-ink);font-weight:900}
+.v2 .qa-badge{border-radius:14px}
+.v2 [data-action=nav-share] .qa-badge,.v2 [data-action=guest-path] .qa-badge{background:var(--v2-badge)!important;color:var(--v2-ye)!important}
+.v2 [data-action=nav-ask] .qa-badge,.v2 [data-action=guest-challenge] .qa-badge{background:var(--v2-ye)!important;color:var(--v2-pu)!important}
+.v2 [data-action=nav-learn] .qa-badge{background:var(--v2-em)!important;color:#fff!important}
+.v2 [data-action=nav-lessons] .qa-badge,.v2 [data-action=guest-posts] .qa-badge{background:var(--v2-badge)!important;color:#fff!important}
+.v2 .btn-primary{background:var(--v2-pu);box-shadow:0 4px 0 #160E35}
+.v2 .peerup-credit .credit-name{color:var(--v2-ink);font-weight:900}
+
+/* مسار الرحلات */
+.v2.mp .mp-hero{background:var(--v2-pu);box-shadow:0 5px 0 #160E35;border-radius:22px}
+.v2.mp .mp-hero::before,.v2.mp .mp-hero::after{display:none}
+.v2.mp .mp-ring .fg{stroke:var(--v2-ye)}.v2.mp .mp-ring .bg{stroke:rgba(255,255,255,.15)}
+.v2.mp .mp-ringv b{color:var(--v2-ye);font-weight:900}
+.v2.mp .mp-hero-t b{font-size:20px;font-weight:900}
+.v2.mp .mp-diag{background:var(--v2-card);border:2px solid var(--v2-line);border-bottom-width:5px}
+.v2.mp .mp-dg-ic{background:var(--v2-ye)!important;color:var(--v2-pu)!important}
+.v2.mp .mp-dg-t b{color:var(--v2-ink)}
+.v2.mp .mp-wh{background:var(--v2-pu);box-shadow:0 5px 0 #160E35;border:0}
+.v2.mp .mp-wh .mp-wic{background:var(--w1);color:#fff}
+.v2.mp .mp-wchip{background:var(--v2-ye);color:var(--v2-pu);font-weight:900}
+.v2.mp .mp-card{background:var(--v2-card);border:2px solid var(--v2-line);box-shadow:0 4px 0 var(--v2-line)}
+.v2.mp .mp-st.locked .mp-card{border-color:rgba(120,110,170,.35);box-shadow:0 4px 0 rgba(120,110,170,.35)}
+.v2.mp .mp-ct{color:var(--v2-ink);font-weight:900}
+.v2.mp .mp-tag{background:var(--v2-ye);color:var(--v2-pu)}
+.v2.mp .mp-card .btn-primary,.v2.mp .mp-go.btn-primary{background:var(--v2-pu);color:#fff}
+.v2.mp .mp-st:active .mp-card{transform:translateY(2px)}
+.v2.mp .page-head h1,.v2.mp .page-head h2{font-weight:900}

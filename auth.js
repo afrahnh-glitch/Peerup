@@ -1154,7 +1154,7 @@ async function openGuestChallenge(){
 }
 function viewGuestHome(){
   return `
-  <div class="content-app">
+  <div class="content-app v2">
     <div class="guest-hero"><h2>أهلًا بكِ زائرةً في PeerUp</h2><p>جرّبي مسار التعلم وتصفّحي شروحات زميلاتك. لن يُحفظ شيء حتى تسجّلي الدخول.</p></div>
     ${Learn.homeCardHtml()}
     <button class="qa-card qa-wide" data-action="guest-path">
@@ -1504,7 +1504,7 @@ function viewStudentHome(){
   const subj = state.subjects[0];
   const s = state.myStats;
   return `
-  <div class="content-home">
+  <div class="content-home v2">
     <div class="hero hero-compact hero-lab">
       ${ATOM_SVG}
       <img src="images/stars.svg" class="hero-stars" alt="" aria-hidden="true">

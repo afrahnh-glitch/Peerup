@@ -392,7 +392,7 @@ function viewPath(){
   const bosses = UNITS.filter(u => (LS.progress[bossId(u)] || {}).mastered).length;
   const pct = total ? Math.round(done / total * 100) : 0, C = 2 * Math.PI * 26;
   return `
-  <div class="content-app lr mp">
+  <div class="content-app lr mp v2">
     ${D.pageHead('مسار التعلم', 'مختبر الفيزياء: محطات وزعماء')}
     <div class="mp-hero">
       <svg class="mp-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="bg"/><circle cx="32" cy="32" r="26" class="fg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}"/></svg>
