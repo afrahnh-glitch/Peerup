@@ -10,7 +10,7 @@
    وعند أول تفعيل لنسخة جديدة من هذا الملف تُحدَّث الصفحات المفتوحة مرة وحدة.
    (تغيير CACHE_VERSION مو شرط لكل تحديث بعد الآن؛ يكفي لو غيّرتِ هذا الملف.)
    ================================================================== */
-const CACHE_VERSION = 'peerup-cache-v22';
+const CACHE_VERSION = 'peerup-cache-v23';
 
 const PRECACHE_URLS = [
   './',
@@ -24,6 +24,11 @@ const PRECACHE_URLS = [
   './learn-content.js',
   './learn-content5.js',
   './learn-final-data.js',
+  './images/fx/kepler.webp',
+  './images/fx/field.webp',
+  './images/fx/calorimeter.webp',
+  './images/fx/engine.webp',
+  './images/fx/inertia.webp',
   './learn-content1.js',
   './learn-content2.js',
   './learn-content3.js',

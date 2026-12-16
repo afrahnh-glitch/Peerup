@@ -1510,3 +1510,4 @@ body.guest-on .mp-wh{top:36px}
 .hm-by{display:flex;flex-direction:column;gap:2px;margin:0 0 clamp(18px,4vh,36px);padding-inline-start:12px;border-inline-start:4px solid var(--ye);opacity:1}
 .hm-by b{font-weight:800;font-size:clamp(18px,5vw,26px);color:var(--ye)}
 .hm-by span{font-weight:700;font-size:clamp(14px,3.8vw,19px);color:#fff}
+.fx-img{display:block;max-width:100%;max-height:300px;width:auto;height:auto;margin:0 auto;border-radius:12px;background:#fff}

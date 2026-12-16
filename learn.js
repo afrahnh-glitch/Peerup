@@ -7,7 +7,7 @@
    ================================================================== */
 import { UNITS, GAME_ROUNDS, PASS_SCORE } from './learn-content.js';
 import { ART, LESSON_ART, BOSS_ART } from './learn-art.js';
-import { FX_SECONDS, FX_MCQ, FX_TF, FX_CAL_SVG } from './learn-final-data.js';
+import { FX_SECONDS, FX_MCQ, FX_EXTRA, FX_DROP, FX_FIG } from './learn-final-data.js';
 const art = (n) => ART[n] || '';
 const artOf = (id) => art(LESSON_ART[id] || 'sparkles');
 const bossArt = (u) => art(BOSS_ART[u.id] || 'dragon-face');
@@ -495,7 +495,7 @@ function fxCardHtml(){
       <span>يُفتح بعد إكمال كل الرحلات والزعماء · ${p.done} من ${p.total}</span><div class="lr-bar"><span style="width:${Math.round(p.done / p.total * 100)}%"></span></div></div></div>`;
   }
   return `<div class="fx-card"><div class="fx-ic">${ic('target', 26)}</div><div class="fx-ct"><b>تدربي على الاختبار النهائي</b>
-    <span>46 بندًا بنفس بنية الاختبار · ساعتان${r && r.completed ? ' · أفضل نتيجة ' + r.finalScore + '%' : ''}</span></div>
+    <span>65 بندًا بنفس بنية الاختبار · ساعتان${r && r.completed ? ' · أفضل نتيجة ' + r.finalScore + '%' : ''}</span></div>
     <button class="btn btn-primary mp-go" data-l="fx-intro">ادخلي</button></div>`;
 }
 function fxDraft(){
@@ -513,37 +513,34 @@ function fxMcqItem(q, ch){
 function fxBuild(){
   const all = UNITS.flatMap(u => (u.bank || []).map(q => ({q, ch: Number(u.id.slice(1))})));
   const byId = new Map(all.map(x => [x.q.id, x]));
-  const tfIds = new Set(FX_TF.map(t => t.id)), exIds = new Set(FX_MCQ);
-  let extra = all.filter(x => !x.q.fig && !x.q.rawOptions && !x.q.letters && (x.q.type || 'mcq') === 'mcq' && !exIds.has(x.q.id) && !tfIds.has(x.q.id));
-  const take = (ch) => { const pool = shuffle(extra.filter(x => ch === 0 || x.ch === ch)); const p = pool[0]; if(p) extra = extra.filter(x => x !== p); return p; };
+  const exIds = new Set(FX_MCQ), FLAG = new Set(['g6', 'r10', 'w15']);
+  let extra = all.filter(x => !x.q.fig && !x.q.rawOptions && !x.q.letters && (x.q.type || 'mcq') === 'mcq' && !exIds.has(x.q.id) && !FLAG.has(x.q.id));
   const mcq = [];
   for(let ch = 1; ch <= UNITS.length; ch++){
-    const ex = shuffle(FX_MCQ.filter(id => byId.has(id) && byId.get(id).ch === ch));
-    ex.slice(1).forEach(id => mcq.push(fxMcqItem(byId.get(id).q, ch)));
-    const add = take(ch);
-    if(add) mcq.push(fxMcqItem(add.q, ch)); else if(ex.length) mcq.push(fxMcqItem(byId.get(ex[0]).q, ch));
+    shuffle(FX_MCQ.filter(id => byId.has(id) && byId.get(id).ch === ch)).slice(FX_DROP).forEach(id => mcq.push(fxMcqItem(byId.get(id).q, ch)));
   }
-  const tf = shuffle(FX_TF).slice(0, 10).map(t => {
-    const src = byId.get(t.id);
-    return {kind: 'tf', id: src ? t.id : 'x' + t.id, ch: t.ch, q: t.q, answer: t.a, why: src ? src.q.why : 'راجعي دروس الفصل ' + t.ch + '.'};
-  });
-  const used = new Set(tf.map(t => t.ch));
-  for(let n = 0; n < 2; n++){
-    const pool = shuffle(extra.filter(x => !used.has(x.ch)));
-    const x = pool[0] || shuffle(extra)[0]; if(!x) break;
-    extra = extra.filter(y => y !== x); used.add(x.ch);
-    const q = x.q, ok = Math.random() < .5, right = q.options[q.answer];
-    const wrong = shuffle(q.options.filter((_, i) => i !== q.answer))[0];
-    tf.push({kind: 'tf', id: q.id, ch: x.ch, q: '«' + plain(q.q) + '» الإجابة الصحيحة هي: ' + (ok ? right : wrong), answer: ok,
-      why: 'الإجابة الصحيحة: ' + esc(right) + '. ' + q.why});
-  }
+  // بنود إضافية: واحد من كل فصل إن وُجد، ثم الباقي من أي فصل
+  const add = [];
+  for(let ch = 1; ch <= UNITS.length && add.length < FX_EXTRA; ch++){ const p = shuffle(extra.filter(x => x.ch === ch))[0]; if(p){ add.push(p); extra = extra.filter(x => x !== p); } }
+  shuffle(extra).slice(0, FX_EXTRA - add.length).forEach(p => add.push(p));
+  add.forEach(x => mcq.push(fxMcqItem(x.q, x.ch)));
   const K = [295, 300, 305, 310, 315, 320, 325, 330, 335][Math.floor(Math.random() * 9)];
+  const C = [15, 20, 25, 30, 35, 40, 45, 50, 60][Math.floor(Math.random() * 9)];
   const essay = [
-    {kind: 'num', id: 'xk', ch: 6, q: 'حوّلي درجة الحرارة ' + FX_LRI(K + ' K') + ' إلى مقياس سلسيوس.', answer: K - 273, unit: '°C', why: 'T(°C) = T(K) − 273 ⇒ ' + FX_LRI(K + ' − 273 = ' + (K - 273) + ' °C')},
-    {kind: 'self', id: 'xdev', ch: 6, q: 'ما اسم الجهاز الموضح في الصورة، وفيم يُستخدم؟', fig: FX_CAL_SVG,
-      model: 'الجهاز: المسعر الحراري. يُستخدم لقياس التغير في الطاقة الحرارية (كمية الحرارة المنتقلة) وإيجاد الحرارة النوعية للمادة.'},
+    {kind: 'num', id: 'xkep', ch: 1, q: 'يكون للكوكب أكبر سرعة عند النقطة رقم:', fig: FX_FIG.kepler, answer: 1, unit: '', hint: 'اكتبي رقم النقطة فقط.',
+      why: 'النقطة 1 هي الأقرب إلى الشمس، وحسب قانون كبلر الثاني تكون سرعة الكوكب أكبر ما يمكن عندها.'},
+    {kind: 'self', id: 'xfld', ch: 1, q: 'تمثل المتجهات في الشكل:', fig: FX_FIG.field, ph: 'اكتبي ماذا تمثل المتجهات',
+      model: 'مجال الجاذبية الأرضي: متجهات شدة مجال الجاذبية، وتتجه جميعها نحو مركز الأرض، وتقل شدتها كلما ابتعدنا عنها.'},
+    {kind: 'self', id: 'xcal', ch: 6, q: 'تمثل الصورة جهاز ……… ويُستخدم في ………', fig: FX_FIG.cal, ph: 'اكتبي اسم الجهاز واستخدامه',
+      model: 'المسعر الحراري: يُستخدم لقياس كمية الحرارة المنتقلة وإيجاد الحرارة النوعية لمادة.'},
+    {kind: 'self', id: 'xeng', ch: 6, q: 'تمثل الصورة جهاز:', fig: FX_FIG.engine, ph: 'اكتبي اسم الجهاز',
+      model: 'المحرك الحراري (الآلة الحرارية): يحوّل جزءًا من الحرارة الممتصة من المستودع الساخن إلى شغل، ويطرد الباقي إلى المستودع البارد.'},
+    {kind: 'num', id: 'xk', ch: 6, q: 'درجة الحرارة ' + FX_LRI(K + ' K') + ' تعادل بمقياس سلسيوس:', answer: K - 273, unit: '°C', why: 'T(°C) = T(K) − 273 ⇒ ' + FX_LRI(K + ' − 273 = ' + (K - 273) + ' °C')},
+    {kind: 'num', id: 'xc', ch: 6, q: 'حوّلي درجة الحرارة ' + FX_LRI(C + ' °C') + ' إلى مقياس كلفن.', answer: C + 273, unit: 'K', why: 'T(K) = T(°C) + 273 ⇒ ' + FX_LRI(C + ' + 273 = ' + (C + 273) + ' K')},
+    {kind: 'self', id: 'xinb', ch: 1, q: 'ما اسم الجهاز الموضح في الصورة، وفيم يُستخدم؟', fig: FX_FIG.inertia, ph: 'اكتبي اسم الجهاز واستخدامه',
+      model: 'ميزان القصور الذاتي: يُستخدم لقياس الكتلة القصورية للجسم من زمن اهتزازه، دون الاعتماد على الجاذبية.'},
   ];
-  return [...shuffle(mcq), ...shuffle(tf), ...essay];
+  return [...shuffle(mcq), ...essay];
 }
 function fxScore(it, a){
   a = a || {};
@@ -564,7 +561,7 @@ function fxIntro(){
   LS.root.innerHTML = `<div class="content-app lr">${D.pageHead('تدربي على الاختبار النهائي', 'محاكاة قريبة من اختبار الفصل')}
     <div class="lr-panel"><h3 class="lr-h">قبل أن تبدئي</h3>
       <ul class="lr-list">
-        <li>46 بندًا: 32 اختيارًا من متعدد، و12 صحًّا أو خطأ، وسؤالان مقاليان.</li>
+        <li>65 بندًا: 58 اختيارًا من متعدد، و7 أسئلة مقالية.</li>
         <li>بنود قريبة جدًا من الاختبار النهائي، وبترتيب مختلف في كل محاولة.</li>
         <li>الزمن ساعتان، وتنتهي المحاولة تلقائيًا. إن خرجتِ يستمر الوقت.</li>
         <li>لا يظهر الصواب إلا بعد إنهاء الاختبار.</li>
@@ -632,9 +629,9 @@ function fxRenderQ(){
     body = `<div class="lr-opts two">${[[1, 'صح'], [0, 'خطأ']].map(([v, l]) => `<button class="lr-opt ${a.pick === v ? 'sel' : ''}" data-l="fx-pick" data-i="${v}">${l}</button>`).join('')}</div>`;
   } else if(it.kind === 'num'){
     body = `<div class="lr-numrow"><input type="text" inputmode="decimal" id="fx-num" class="lr-numinput" placeholder="الناتج" value="${esc(a.num || '')}" autocomplete="off"><span class="lr-uni">${esc(it.unit)}</span></div>
-      <p class="lr-hint">اكتبي الناتج النهائي فقط.</p>`;
+      <p class="lr-hint">${esc(it.hint || 'اكتبي الناتج النهائي فقط.')}</p>`;
   } else {
-    body = `<textarea id="fx-txt" class="fx-txt" rows="3" placeholder="اكتبي اسم الجهاز واستخدامه">${esc(a.txt || '')}</textarea>
+    body = `<textarea id="fx-txt" class="fx-txt" rows="3" placeholder="${esc(it.ph || 'اكتبي إجابتك')}">${esc(a.txt || '')}</textarea>
       ${a.shown ? `<div class="lr-fb good"><b>الإجابة النموذجية:</b> ${esc(it.model)}</div>
         <p class="lr-hint">قارني إجابتك بالنموذج وقيّمي نفسك بصدق:</p>
         <div class="lr-opts two"><button class="lr-opt ${a.self === 1 ? 'sel' : ''}" data-l="fx-self" data-v="1">إجابتي صحيحة</button><button class="lr-opt ${a.self === 0 ? 'sel' : ''}" data-l="fx-self" data-v="0">تحتاج مراجعة</button></div>`
