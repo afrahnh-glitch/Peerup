@@ -1250,7 +1250,7 @@ function viewLanding(){
 
   <!-- المشهد ٣: الأفعال -->
   <section class="hm-sc hm-act a1" data-p data-sx=".82"><div class="hm-wordwrap"><span class="hm-word">اسألي.</span></div><p class="rv">اطرحي سؤالك وتجدين من تجيب من زميلاتك.</p></section>
-  <section class="hm-sc hm-act a2" data-p data-sx=".18"><div class="hm-wordwrap"><span class="hm-word">اكتشفي.</span></div><p class="rv">دروس بمحطات وزعماء تقودك خطوة بخطوة.</p></section>
+  <section class="hm-sc hm-act a2" data-p data-sx=".18"><div class="hm-wordwrap"><span class="hm-word">اكتشفي.</span></div><p class="rv">دروس بمحطات ومحطات إتقان تقودك خطوة بخطوة.</p></section>
   <section class="hm-sc hm-act a3" data-p data-sx=".8"><div class="hm-wordwrap"><span class="hm-word">جرّبي.</span></div><p class="rv">ألعاب واختبارات وتحدٍّ أسبوعي ينتظرك.</p></section>
 
   <!-- المشهد ٤: الفضول -->
@@ -1547,7 +1547,7 @@ function viewStudentHome(){
       </div>
       <button class="qa-card qa-wide" data-action="nav-learn">
         <div class="qa-badge" style="background:var(--primary-soft); color:var(--primary);">${icon('rocket', 22)}</div>
-        <div class="qa-title">خريطة الرحلة<div class="qa-sub">محطات وزعماء: شرح ولعبة وتقييم</div></div>
+        <div class="qa-title">خريطة الرحلة<div class="qa-sub">محطات وإتقان: شرح ولعبة وتقييم</div></div>
         <span class="chev">←</span>
       </button>
       <button class="qa-card qa-wide" data-action="nav-lessons">

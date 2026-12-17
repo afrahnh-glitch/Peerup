@@ -170,7 +170,7 @@ function allLessons(){ const out = []; UNITS.forEach(u => u.lessons.forEach(l =>
 const bossId = (u) => 'b' + u.id.slice(1);
 function bossOf(u){
   if(!u.boss || !u.bank) return null;
-  if(!u.__boss) u.__boss = {id: bossId(u), boss: true, num: 'زعيم', title: 'زعيم ' + u.title, bossName: u.boss.name, minutes: 15, objectives: [], vocab: [], segments: [], final: u.bank.slice()};
+  if(!u.__boss) u.__boss = {id: bossId(u), boss: true, num: 'إتقان', title: 'محطة الإتقان · ' + u.title, bossName: u.title, minutes: 15, objectives: [], vocab: [], segments: [], final: u.bank.slice()};
   return u.__boss;
 }
 function findLesson(id){
@@ -183,7 +183,7 @@ function unitOfLesson(id){
 }
 
 function stepsOf(lesson){
-  if(lesson.boss) return [{id: 'intro', label: 'التحدي'}, {id: 'final', label: 'المعركة'}, {id: 'bossend', label: 'النتيجة'}];
+  if(lesson.boss) return [{id: 'intro', label: 'التحدي'}, {id: 'final', label: 'الاختبار'}, {id: 'bossend', label: 'النتيجة'}];
   return [
     {id: 'intro', label: 'الهدف'},
     {id: 'explore', label: 'استكشاف'},
@@ -362,9 +362,9 @@ function mpWorld(u, wi){
     const side = i % 2 === 0 ? 'r' : 'l', l = it.l, r = it.r;
     let card;
     if(it.kind === 'boss'){
-      const stat = it.state === 'locked' ? 'أكملي دروس هذا العالم لتفتحي الزعيم' : (r && r.mastered ? 'هُزم الزعيم! أفضل نتيجة ' + r.finalScore + '%' : (r && r.completed ? 'أفضل نتيجة ' + r.finalScore + '% — الهزيمة من 80%' : 'اختبار الفصل كاملًا · الهزيمة من 80%'));
-      card = `<div class="mp-card boss"><div class="mp-ct"><span class="mp-tag">الزعيم</span>${esc(l.bossName)}</div><div class="mp-cm">${stat}</div>
-        <button class="btn ${it.locked ? '' : 'btn-primary'} mp-go" data-l="open" data-id="${l.id}" ${it.locked ? 'disabled' : ''}>${it.locked ? 'مقفل' : (r && r.completed ? 'واجهيه مجددًا' : 'واجهي الزعيم')}</button></div>`;
+      const stat = it.state === 'locked' ? 'أكملي دروس هذا الفصل لتفتحي محطة الإتقان' : (r && r.mastered ? 'أتقنتِ الفصل! أفضل نتيجة ' + r.finalScore + '%' : (r && r.completed ? 'أفضل نتيجة ' + r.finalScore + '% — الإتقان من 80%' : 'اختبار الفصل كاملًا · الإتقان من 80%'));
+      card = `<div class="mp-card boss"><div class="mp-ct"><span class="mp-tag">محطة الإتقان</span>${esc(l.bossName)}</div><div class="mp-cm">${stat}</div>
+        <button class="btn ${it.locked ? '' : 'btn-primary'} mp-go" data-l="open" data-id="${l.id}" ${it.locked ? 'disabled' : ''}>${it.locked ? 'مقفل' : (r && r.completed ? 'أعيدي المحاولة' : 'ابدئي محطة الإتقان')}</button></div>`;
     } else {
       const s = statusOf(l.id);
       const rec = diagRec() && diagRec().rec === l.id;
@@ -393,11 +393,11 @@ function viewPath(){
   const pct = total ? Math.round(done / total * 100) : 0, C = 2 * Math.PI * 26;
   return `
   <div class="content-app lr mp v2">
-    ${D.pageHead('مسار التعلم', 'مختبر الفيزياء: محطات وزعماء')}
+    ${D.pageHead('مسار التعلم', 'مختبر الفيزياء: محطات وإتقان لكل فصل')}
     <div class="mp-hero">
       <svg class="mp-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="bg"/><circle cx="32" cy="32" r="26" class="fg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}"/></svg>
       <div class="mp-ringv"><b>${pct}%</b></div>
-      <div class="mp-hero-t"><b>${done} من ${total} محطات</b><span>${stars} نجمة · ${bosses} زعيم مهزوم</span></div>
+      <div class="mp-hero-t"><b>${done} من ${total} محطات</b><span>${stars} نجمة · ${bosses} فصل متقَن</span></div>
     </div>
     ${diagCardHtml()}
     ${UNITS.map((u, i) => mpWorld(u, i)).join('')}
@@ -465,7 +465,7 @@ async function diagFinish(){
   ${banner('final', 'نتيجتك التشخيصية', rec.finalCorrect + ' من ' + rec.finalTotal)}
   <div class="lr-panel"><h3 class="lr-h">مستواك في كل فصل</h3>
     <div class="mp-dg-rows">${d.rows.map(r => `<div class="mp-dg-r ${r.lvl}" style="--w1:${r.u.theme[0]}"><i></i><span>${esc(r.u.title)}</span><em>${LVL[r.lvl]} · ${r.c}/${r.t}</em></div>`).join('')}</div>
-    <p class="lr-hint">${d.rec ? 'نقطة البداية المقترحة: <b>' + esc(findLesson(d.rec).title) + '</b>. وبعد الاختبار تُفتح لك كل المحطات لتتنقلي بينها بحرية.' : 'أداؤك قوي في كل الفصول. جرّبي الزعماء مباشرة.'}</p>
+    <p class="lr-hint">${d.rec ? 'نقطة البداية المقترحة: <b>' + esc(findLesson(d.rec).title) + '</b>. وبعد الاختبار تُفتح لك كل المحطات لتتنقلي بينها بحرية.' : 'أداؤك قوي في كل الفصول. جرّبي محطات الإتقان مباشرة.'}</p>
     <p class="lr-hint">ترتيب المراجعة المقترح: ${d.order.filter(r => r.c < 3).map(r => esc(r.u.title)).join(' ← ') || '—'}</p></div>
   <div class="lr-two"><button class="btn lr-cta" data-l="diag-start">${ic('redo', 16)} أعيدي الاختبار</button>
   ${d.rec ? `<button class="btn btn-primary lr-cta" data-l="open" data-id="${d.rec}">ابدئي من هنا</button>` : ''}</div>
@@ -474,7 +474,7 @@ async function diagFinish(){
 }
 /* ==================================================================
    تدربي على الاختبار النهائي — محاكاة بنية الاختبار (32 اختيار + 12 صح/خطأ + مقاليان)
-   تُفتح بعد إكمال كل المحطات والزعماء. الأسئلة من بنك الاختبارات التحصيلية فقط.
+   تُفتح بعد إكمال كل المحطات ومحطات الإتقان. الأسئلة من بنك الاختبارات التحصيلية فقط.
    السجل يُحفظ في learnProgress باسم {uid}_final (نفس مخطط الحقول المسموح به في القواعد).
    ================================================================== */
 const FX_NOSHUF = /جميع|كل ما|كلا|الإجابتان|لا شيء|لا شئ|ليس|معًا|معا/;
@@ -492,7 +492,7 @@ function fxCardHtml(){
   const p = fxProgress(), r = LS.progress.final;
   if(!p.open){
     return `<div class="fx-card lock"><div class="fx-ic">${ic('lock', 26)}</div><div class="fx-ct"><b>تدربي على الاختبار النهائي</b>
-      <span>يُفتح بعد إكمال كل الرحلات والزعماء · ${p.done} من ${p.total}</span><div class="lr-bar"><span style="width:${Math.round(p.done / p.total * 100)}%"></span></div></div></div>`;
+      <span>يُفتح بعد إكمال كل المحطات ومحطات الإتقان · ${p.done} من ${p.total}</span><div class="lr-bar"><span style="width:${Math.round(p.done / p.total * 100)}%"></span></div></div></div>`;
   }
   return `<div class="fx-card"><div class="fx-ic">${ic('target', 26)}</div><div class="fx-ct"><b>تدربي على الاختبار النهائي</b>
     <span>65 بندًا بنفس بنية الاختبار · ساعتان${r && r.completed ? ' · أفضل نتيجة ' + r.finalScore + '%' : ''}</span></div>
@@ -554,7 +554,7 @@ const fxDone = (a) => !!a && (a.pick !== undefined || (a.num !== undefined && St
 
 /* ---------- الصفحات ---------- */
 function fxIntro(){
-  if(!fxProgress().open){ D.showToast('يُفتح بعد إكمال كل الرحلات والزعماء.'); return; }
+  if(!fxProgress().open){ D.showToast('يُفتح بعد إكمال كل المحطات ومحطات الإتقان.'); return; }
   const dr = fxDraft(), r = LS.progress.final;
   setAccent('final');
   const left = dr ? Math.max(0, FX_SECONDS - Math.floor((Date.now() - dr.start) / 1000)) : 0;
@@ -709,32 +709,32 @@ async function fxFinish(){
 }
 function fxExit(){ clearInterval(LS.fxTimer); LS.fxTimer = 0; LS.root = null; LS.view = null; D.goPath(); }
 
-/* ---------- الزعيم ---------- */
+/* ---------- محطة الإتقان (نهاية الفصل) ---------- */
 function bossIntro(lesson){
   const rec = LS.progress[lesson.id];
   return `
-  ${banner('final', 'زعيم ' + lesson.bossName.replace(/^(حارس|ملك) /, ''), 'اختبار الفصل')}
+  ${banner('final', 'محطة الإتقان', 'اختبار الفصل')}
   <div class="lr-panel mp-bossp">
     <div class="mp-bossic">${bossArt(UNITS.find(x => bossId(x) === lesson.id) || UNITS[0])}</div>
     <h3 class="lr-h">${esc(lesson.bossName)}</h3>
     <ul class="lr-list">
       <li>${lesson.final.length} سؤالًا من الاختبار التحصيلي للفصل، بترتيب جديد في كل محاولة.</li>
-      <li>تهزمينه بنسبة ${PASS_SCORE}% فأكثر.</li>
+      <li>تُتقنين الفصل بنسبة ${PASS_SCORE}% فأكثر.</li>
       <li>لا يوجد وقت محدد، وتُحتسب أفضل نتيجة لك.</li>
     </ul>
     ${rec && rec.completed ? `<div class="lr-chip">أفضل نتيجة: ${rec.finalScore}%</div>` : ''}
   </div>
-  <button class="btn btn-primary lr-cta" data-l="next">ابدئي المعركة</button>`;
+  <button class="btn btn-primary lr-cta" data-l="next">ابدئي</button>`;
 }
 function bossEnd(lesson){
   const rec = LS.progress[lesson.id] || {};
   const win = !!rec.mastered;
   return `
-  ${banner('final', win ? 'هُزم الزعيم!' : 'سنواجهه مجددًا', 'النتيجة')}
+  ${banner('final', win ? 'أتقنتِ الفصل!' : 'قريبة من الإتقان', 'النتيجة')}
   <div class="lr-panel lr-result ${win ? 'pass' : ''}">
     <div class="lr-bigmedal">${win ? art('trophy') : ic('redo', 54)}</div>
     <div class="lr-score">${rec.finalScore || 0}%</div>
-    <p class="lr-hint">${win ? 'أتقنتِ الفصل كاملًا. هذا وسام العالم.' : 'الهزيمة من ' + PASS_SCORE + '%. راجعي دروس هذا العالم وأعيدي المحاولة.'}</p>
+    <p class="lr-hint">${win ? 'أتقنتِ الفصل كاملًا. هذا وسام الفصل.' : 'الإتقان من ' + PASS_SCORE + '%. راجعي دروس هذا الفصل وأعيدي المحاولة.'}</p>
   </div>
   <div class="lr-two"><button class="btn lr-cta" data-l="retry">${ic('redo', 16)} حاولي مجددًا</button><button class="btn btn-primary lr-cta" data-l="finish">العودة للخريطة</button></div>`;
 }
@@ -754,7 +754,7 @@ export function homeCardHtml(){
   if(!next){
     const u = UNITS.find(x => !(LS.progress[bossId(x)] || {}).mastered);
     return `<button class="lab-resume" data-action="nav-learn"><span class="lab-ring lab-art">${u ? bossArt(u) : art('trophy')}</span>
-      <span class="lab-rt"><small>${u ? 'الزعيم ينتظرك' : 'أتممتِ كل المحطات'}</small><b>${u ? esc(u.boss.name) : 'مسار التعلم'}</b></span><span class="chev">←</span></button>`;
+      <span class="lab-rt"><small>${u ? 'محطة الإتقان تنتظرك' : 'أتممتِ كل المحطات'}</small><b>${u ? esc(u.title) : 'مسار التعلم'}</b></span><span class="chev">←</span></button>`;
   }
   const r = LS.progress[next.id], n = stepsOf(next).length - 1;
   const pct = r ? Math.round(clamp((r.maxStep || 0) / n, 0, 1) * 100) : 0;
@@ -1402,7 +1402,7 @@ function tCols(){
   const cols = [];
   UNITS.forEach(u => {
     u.lessons.forEach(l => cols.push({id: l.id, short: l.num, title: l.num + ' · ' + l.title, theme: u.theme[0], unit: u}));
-    const bs = bossOf(u); if(bs) cols.push({id: bs.id, short: 'زعيم', title: 'زعيم ' + u.title, theme: u.theme[1], boss: true, unit: u});
+    const bs = bossOf(u); if(bs) cols.push({id: bs.id, short: 'إتقان', title: 'محطة الإتقان · ' + u.title, theme: u.theme[1], boss: true, unit: u});
   });
   cols.unshift({id: 'diag', short: 'تشخيص', title: 'الاختبار التشخيصي', theme: '#64748b', diag: true});
   cols.push({id: 'final', short: 'نهائي', title: 'التدريب على الاختبار النهائي', theme: '#0F7B5F'});
