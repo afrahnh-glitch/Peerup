@@ -47,11 +47,26 @@
       'direction:ltr; text-align:left; word-break:break-word; color:#172033; white-space:pre-wrap;">' +
       (msg || 'خطأ غير معروف') + '</div></div>';
   }
+  // لا نمسح الصفحة إلا إذا كان الخطأ قبل ظهورها (ما زالت «جارِ التحميل»).
+  // بعد ظهورها: أخطاء جانبية (إضافات سفاري، خدمات خارجية) لا تُسقط المنصة، بل تظهر شريطًا صغيرًا.
+  function appLoading(){ var a = document.getElementById('app'); return !a || a.textContent.indexOf('جارِ التحميل') !== -1 || !a.children.length; }
+  function softError(msg){
+    try{ console.warn('[PeerUp]', msg); }catch(_){}
+    if(document.getElementById('soft-err')) return;
+    var d = document.createElement('div'); d.id = 'soft-err'; d.setAttribute('role', 'status');
+    d.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:9999;max-width:92vw;background:#2A1B5E;color:#fff;font:600 13px Tajawal,sans-serif;padding:10px 14px;border-radius:12px;direction:rtl;display:flex;gap:10px;align-items:center';
+    d.innerHTML = '<span>صار خلل بسيط. إذا ما اشتغل شيء أعيدي تحميل الصفحة.</span><button style="background:#FFB703;color:#2A1B5E;border:0;border-radius:8px;padding:4px 10px;font:800 12px Tajawal,sans-serif" onclick="location.reload()">تحديث</button><button aria-label="إغلاق" style="background:none;border:0;color:#fff;font-size:16px" onclick="this.parentNode.remove()">×</button>';
+    document.body.appendChild(d); setTimeout(function(){ if(d.parentNode) d.remove(); }, 8000);
+  }
   window.addEventListener('error', function(e){
-    showFatalError((e.filename || 'ملف غير معروف') + '\n' + 'السطر ' + e.lineno + ': ' + e.message);
+    if(e.target && e.target !== window && !e.message) return; // فشل تحميل صورة أو ملف فرعي
+    var opaque = !e.filename && /^Script error\.?$/i.test(e.message || '');
+    var msg = (e.filename || 'ملف غير معروف') + '\n' + 'السطر ' + e.lineno + ': ' + e.message;
+    if(opaque || !appLoading()) softError(msg); else showFatalError(msg);
   });
   window.addEventListener('unhandledrejection', function(e){
-    showFatalError('خطأ غير متوقع: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+    var msg = 'خطأ غير متوقع: ' + (e.reason && e.reason.message ? e.reason.message : e.reason);
+    if(appLoading()) showFatalError(msg); else { try{ console.warn('[PeerUp]', msg); }catch(_){} }
   });
   // لو ما صار أي تغيير على الشاشة خلال 7 ثواني (يعني علقت على "جارِ التحميل")
   // بدون أي خطأ واضح حتى — على الأغلب ملف ناقص أو 404 بأحد الاستيرادات.
