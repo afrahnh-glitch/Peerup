@@ -4,7 +4,8 @@ import {
   signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs, query, where
+  getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs, query, where,
+  writeBatch, updateDoc, deleteField
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import {
   getStorage, ref, uploadBytes, getDownloadURL, deleteObject
@@ -79,16 +80,26 @@ function icon(name, size = 20){
    ================================================================== */
 const AVATAR_IDS = ['avatar-01', 'avatar-02', 'avatar-03', 'avatar-04', 'avatar-05', 'avatar-06'];
 
+// روابط الوسائط المسموحة فقط: ملفات Firebase Storage، أو ملفات محلية مؤقتة
+// (معاينة قبل الرفع)، أو صور/صوت مضمّنة قديمة. أي رابط آخر يُتجاهل تمامًا،
+// ثم يُعقَّم كنص قبل إدراجه في الصفحة (حماية من حقن الكود XSS).
+const SAFE_MEDIA_RE = /^(https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/|blob:|data:(image\/(png|jpe?g|webp|gif)|audio\/[a-z0-9.+-]+)[;,])/i;
+function safeMediaUrl(u){
+  const v = typeof u === 'string' ? u.trim() : '';
+  return SAFE_MEDIA_RE.test(v) ? mmEsc(v) : '';
+}
+
 // profile-like: أي كائن فيه (avatarUrl أو avatarId) و(displayName أو studentName)
 function avatarHtml(obj, size = 44){
   const name = obj.displayName || obj.studentName || '?';
   const url = obj.avatarUrl || obj.authorAvatarUrl;
   const aid = obj.avatarId || obj.authorAvatarId;
   const style = `width:${size}px; height:${size}px; border-radius:50%; flex-shrink:0; object-fit:cover; display:block;`;
-  if(url) return `<img src="${url}" class="avatar-img" alt="" style="${style}">`;
+  const safeUrl = safeMediaUrl(url);
+  if(safeUrl) return `<img src="${safeUrl}" class="avatar-img" alt="" style="${style}">`;
   if(aid && AVATAR_IDS.includes(aid)) return `<img src="images/${aid}.webp" class="avatar-img" alt="" loading="lazy" decoding="async" width="${size}" height="${size}" style="${style}">`;
   const fs = Math.round(size * 0.42);
-  return `<div class="avatar-fallback" style="${style} display:flex; align-items:center; justify-content:center; font-size:${fs}px;">${(name[0]||'?')}</div>`;
+  return `<div class="avatar-fallback" style="${style} display:flex; align-items:center; justify-content:center; font-size:${fs}px;">${mmEsc(String(name)[0]||'?')}</div>`;
 }
 
 // الأسئلة فيها طبقتين (السؤال + إجاباته المتداخلة)، فنجمع كل المعرّفات
@@ -239,7 +250,8 @@ async function handleSetSection(section){
   setState({profile: {...state.profile, section}});
   try{
     await setSection(db, state.profile.uid, section);
-    const weekly = await computeWeeklyHighlights(db).catch(() => state.weekly);
+    try{ localStorage.removeItem('pu_weekly'); }catch(_e){}
+    const weekly = await cachedWeeklyHighlights().catch(() => state.weekly);
     setState({weekly});
     showToast('تم حفظ شعبتك');
   }catch(err){
@@ -327,7 +339,7 @@ function renderVoiceArea(){
       <button type="button" class="btn btn-coral" data-action="stop-voice">⏹️ إيقاف التسجيل</button>`;
   } else if(voiceNote){
     box.innerHTML = `
-      <audio controls src="${voiceNote.dataUrl}" style="width:100%;"></audio>
+      <audio controls src="${safeMediaUrl(voiceNote.dataUrl)}" style="width:100%;"></audio>
       <div class="voice-actions">
         <button type="button" class="pill-btn" data-action="redo-voice">${icon('refresh',16)} إعادة التسجيل</button>
         <button type="button" class="pill-btn" data-action="discard-voice">${icon('trash',16)} حذف</button>
@@ -411,7 +423,7 @@ function renderPhotoArea(){
   if(!box) return;
   if(photoPreviewUrl){
     box.innerHTML = `
-      <img src="${photoPreviewUrl}" class="photo-preview" alt="معاينة الصورة">
+      <img src="${safeMediaUrl(photoPreviewUrl)}" class="photo-preview" alt="معاينة الصورة">
       <div class="voice-actions">
         <label class="pill-btn" for="photoInput">${icon('refresh',16)} استبدال الصورة</label>
         <button type="button" class="pill-btn" data-action="discard-photo">${icon('trash',16)} حذف</button>
@@ -541,18 +553,25 @@ async function handleSignup({role, displayName, email, password, teacherCode}){
     cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, {displayName});
 
+    // البريد لا يُحفظ في ملف المستخدمة (ملفات users يقرؤها الجميع لعرض الأسماء)،
+    // فهو محفوظ أصلًا في Firebase Authentication.
     const payload = {
       uid: cred.user.uid,
       role,
-      displayName,
-      email,
+      displayName: String(displayName || '').trim().slice(0, 60),
       points: 0,
       createdAt: serverTimestamp(),
     };
     if(role === 'teacher'){
-      payload.activationCode = teacherCode;
+      // رمز التفعيل يُكتب في مستند خاص teacherClaims/{uid} لا يقرؤه أحد، وفي
+      // نفس الدفعة يُنشأ ملف المعلمة؛ القواعد ترفض الدفعة كاملة إذا كان الرمز خاطئًا.
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'teacherClaims', cred.user.uid), {code: String(teacherCode || '').trim()});
+      batch.set(doc(db, 'users', cred.user.uid), payload);
+      await batch.commit();
+    }else{
+      await setDoc(doc(db, 'users', cred.user.uid), payload);
     }
-    await setDoc(doc(db, 'users', cred.user.uid), payload);
 
     setState({loading:false, success: role==='teacher' ? 'تم تفعيل حساب المعلمة بنجاح ✅' : 'تم إنشاء حسابك بنجاح 🎉'});
     await loadProfileAndGo(cred.user.uid);
@@ -576,39 +595,112 @@ async function handleLogin({email, password}){
   }
 }
 
-async function loadProfileAndGo(uid){
-  setState({view:'loading'});
-  const snap = await getDoc(doc(db, 'users', uid));
+// قراءة مع إعادة محاولة تلقائية عند انقطاع مؤقت (بدل عرض «خطأ» فورًا)
+async function withRetry(fn, tries = 3){
+  let last;
+  for(let i = 0; i < tries; i++){
+    try{ return await fn(); }
+    catch(err){
+      last = err;
+      if(err && (err.code === 'permission-denied' || err.code === 'not-found')) break;
+      await new Promise(r => setTimeout(r, 600 * (i + 1)));
+    }
+  }
+  throw last;
+}
+
+// تنظيف الحقول الحساسة القديمة من ملف المستخدمة نفسها (البريد ورمز المعلمة)
+function cleanupOwnProfile(uid, profile){
+  if(!profile || !('email' in profile || 'activationCode' in profile)) return;
+  updateDoc(doc(db, 'users', uid), {email: deleteField(), activationCode: deleteField()}).catch(() => {});
+}
+// المعلمة تنظّف ملفات الطالبات القديمة مرة واحدة على كل جهاز (في الخلفية)
+async function cleanupAllProfilesOnce(){
+  try{ if(localStorage.getItem('pu_cleanup_v1')) return; }catch(_e){}
+  try{
+    const snap = await getDocs(collection(db, 'users'));
+    const dirty = snap.docs.filter(d => { const v = d.data(); return 'email' in v || 'activationCode' in v; });
+    let failed = 0;
+    for(const d of dirty){
+      await updateDoc(doc(db, 'users', d.id), {email: deleteField(), activationCode: deleteField()}).catch(() => { failed++; });
+    }
+    // لا نعلّم التنظيف كمنتهٍ إلا إذا نجح كله (مثلًا بعد نشر القواعد الجديدة)
+    if(!failed){ try{ localStorage.setItem('pu_cleanup_v1', '1'); }catch(_e){} }
+  }catch(_e){}
+}
+
+// تحميل الملف مرة واحدة فقط حتى لو طُلب من أكثر من مكان بنفس الوقت
+// (تسجيل الدخول + مستمع حالة الدخول كانا يحمّلانه مرتين).
+let profileLoad = null;
+function loadProfileAndGo(uid){
+  if(profileLoad && profileLoad.uid === uid) return profileLoad.promise;
+  const promise = doLoadProfile(uid).finally(() => { if(profileLoad && profileLoad.promise === promise) profileLoad = null; });
+  profileLoad = {uid, promise};
+  return promise;
+}
+async function doLoadProfile(uid){
+  setState({view:'loading', loadError: false});
+  let snap;
+  try{
+    snap = await withRetry(() => getDoc(doc(db, 'users', uid)));
+  }catch(err){
+    // انقطاع الشبكة: رسالة واضحة بزر إعادة، بدل شاشة «صار خطأ»
+    setState({loading:false, view:'loadError', retryUid: uid});
+    return;
+  }
   if(!snap.exists()){
     setState({loading:false, error:'تعذّر إيجاد ملف الحساب. حاولي تسجيل الدخول مرة أخرى.', view:'landing'});
     await signOut(auth);
     return;
   }
   const profile = snap.data();
-  // نجيب كل شي ما يعتمد على نتيجة شي ثاني بنفس الوقت بدل الواحد ورا الثاني
-  // (هذا كان سبب جزء من البطء: كل طلب ينتظر اللي قبله بدون داعٍ).
-  const [subjects, challenge, winner, roleSpecific, weekly] = await Promise.all([
-    fetchSubjects(db).catch(() => []),
+  cleanupOwnProfile(uid, profile);
+  const isTeacher = profile.role === 'teacher';
+  // الضروري لرسم الصفحة الرئيسية فقط؛ الإحصاءات الثقيلة تُحمَّل بعد الرسم
+  const [subjects, challenge, winner, pendingPosts] = await Promise.all([
+    withRetry(() => fetchSubjects(db)).catch(() => []),
     fetchChallenge(db).catch(() => null),
     fetchWinnerAnnouncement(db).catch(() => null),
-    profile.role === 'teacher'
-      ? fetchPendingPosts(db).catch(() => [])
-      : computeStudentPoints(db, uid).catch(() => null),
-    profile.role === 'teacher' ? Promise.resolve(null) : computeWeeklyHighlights(db).catch(() => null),
+    isTeacher ? fetchPendingPosts(db).catch(() => []) : Promise.resolve([]),
   ]);
   let lessons = [];
   if(subjects.length){
-    lessons = await fetchLessons(db, subjects[0].id).catch(() => []);
+    lessons = await withRetry(() => fetchLessons(db, subjects[0].id)).catch(() => []);
   }
-  const pendingPosts = profile.role === 'teacher' ? roleSpecific : [];
-  const myStats = profile.role === 'teacher' ? null : roleSpecific;
   setState({
-    loading:false, profile, subjects, lessons, pendingPosts, myStats, challenge, winner, weekly, history:[],
-    view: profile.role === 'teacher' ? 'teacherHome' : 'studentHome',
+    loading:false, profile, subjects, lessons, pendingPosts, myStats: null, challenge, winner, weekly: null, history:[],
+    view: isTeacher ? 'teacherHome' : 'studentHome',
   });
+  if(isTeacher){ cleanupAllProfilesOnce(); return; }
+  loadHomeStats(uid);
+}
+// نقاط الطالبة ونجمة الأسبوع: تُحمَّل في الخلفية، ولا يُعاد رسم الصفحة إلا
+// إذا كانت الطالبة ما زالت في الرئيسية (حتى لا يُمسح ما تكتبه في صفحة أخرى).
+// نجمة الأسبوع تحتاج قراءة نشاط كل الطالبات، فتُحفظ على الجهاز 10 دقائق
+// بدل حسابها من جديد مع كل دخول.
+const WEEKLY_TTL = 10 * 60 * 1000;
+async function cachedWeeklyHighlights(){
+  try{
+    const c = JSON.parse(localStorage.getItem('pu_weekly') || 'null');
+    if(c && Date.now() - c.ts < WEEKLY_TTL && c.data) return c.data;
+  }catch(_e){}
+  const data = await computeWeeklyHighlights(db);
+  try{ localStorage.setItem('pu_weekly', JSON.stringify({ts: Date.now(), data})); }catch(_e){}
+  return data;
+}
+async function loadHomeStats(uid){
+  const [myStats, weekly] = await Promise.all([
+    computeStudentPoints(db, uid).catch(() => null),
+    cachedWeeklyHighlights().catch(() => null),
+  ]);
+  if(!state.profile || state.profile.uid !== uid) return;
+  if(state.view === 'studentHome') setState({myStats, weekly});
+  else { state.myStats = myStats; state.weekly = weekly; }
 }
 
 async function handleLogout(){
+  try{ Learn.resetForUser(); }catch(_e){}
+  profileLoad = null;
   await signOut(auth);
   setState({view:'landing', role:null, mode:'login', profile:null, error:'', success:'', history:[], leaderboard:null, myStats:null, questionsLoaded:false, allQuestions:[], weekly:null});
 }
@@ -865,6 +957,7 @@ async function handleSubmitPost(){
     if(photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
     photoBlob = null; photoPreviewUrl = null;
     attachMode = null;
+    clearDrafts(['postTitle', 'postContent']);
     setState({loading:false});
     navigate('shareSuccess');
   }catch(err){
@@ -890,6 +983,7 @@ async function handleSubmitQuestion(){
       studentName: state.profile.displayName,
       text,
     });
+    clearDrafts(['questionText']);
     setState({loading:false});
     showToast('تم إرسال سؤالك 🎉');
     await openQuestionsList();
@@ -1328,10 +1422,18 @@ function viewLanding(){
 }
 /* تفاعل الهبوط: ظهور تدريجي + قيمة --p لكل مشهد (بدون سرقة التمرير) */
 let hmRaf = 0, hmIO = null, hmOnScroll = null;
+// تنظيف مستمعي الصفحة الرئيسية عند مغادرتها (كانت تتراكم مع كل زيارة)
+let hmResize = null, hmRO = null;
+function teardownLanding(){
+  if(hmIO){ hmIO.disconnect(); hmIO = null; }
+  if(hmOnScroll){ window.removeEventListener('scroll', hmOnScroll); hmOnScroll = null; }
+  if(hmResize){ window.removeEventListener('resize', hmResize); hmResize = null; }
+  if(hmRO){ hmRO.disconnect(); hmRO = null; }
+  if(hmRaf){ cancelAnimationFrame(hmRaf); hmRaf = 0; }
+}
 function initLanding(){
   const root = document.querySelector('.hm'); if(!root) return;
-  if(hmIO) hmIO.disconnect();
-  if(hmOnScroll) window.removeEventListener('scroll', hmOnScroll);
+  teardownLanding();
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.classList.add('js');
   const rvs = root.querySelectorAll('.rv'), ps = [...root.querySelectorAll('[data-p]')], bar = root.querySelector('.hm-prog i');
@@ -1363,8 +1465,8 @@ function initLanding(){
     spark.style.transform = `translate3d(${(x - 11).toFixed(1)}px,${(c - 11).toFixed(1)}px,0)`;
   };
   measure();
-  window.addEventListener('resize', measure);
-  if(window.ResizeObserver) new ResizeObserver(measure).observe(root);
+  hmResize = measure; window.addEventListener('resize', measure);
+  if(window.ResizeObserver){ hmRO = new ResizeObserver(measure); hmRO.observe(root); }
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); upd(); });
   setTimeout(() => { measure(); upd(); }, 700);
   const upd = () => {
@@ -1515,7 +1617,7 @@ function viewStudentHome(){
           <div class="hero-avatar">${avatarHtml(p, 36)}</div>
         </div>
       </div>
-      <h1>${greetingWord()}، ${p.displayName || ''}</h1>
+      <h1>${greetingWord()}، ${mmEsc(p.displayName || '')}</h1>
       <p class="sub">افهمي، ساعدي، ارتقي…</p>
       ${s ? `
       <div class="hero-stats">
@@ -1653,8 +1755,8 @@ function postCard(p){
     </div>
     ${p.title ? `<div class="p-title">${mmEsc(p.title)}</div>` : ''}
     <div class="p-body">${mmEsc(p.content)}</div>
-    ${p.imageUrl ? `<img src="${p.imageUrl}" class="post-image" alt="صورة الشرح" loading="lazy">` : ''}
-    ${p.voiceNote && p.voiceNote.dataUrl ? `<audio controls src="${p.voiceNote.dataUrl}" class="post-audio"></audio>` : ''}
+    ${safeMediaUrl(p.imageUrl) ? `<img src="${safeMediaUrl(p.imageUrl)}" class="post-image" alt="صورة الشرح" loading="lazy">` : ''}
+    ${p.voiceNote && safeMediaUrl(p.voiceNote.dataUrl) ? `<audio controls src="${safeMediaUrl(p.voiceNote.dataUrl)}" class="post-audio"></audio>` : ''}
     ${mindMapBlock(p)}
     ${((!pending || isMine) && !state.guest) ? `
     <div style="margin-top:11px; display:flex; gap:8px; flex-wrap:wrap;">
@@ -1842,6 +1944,7 @@ async function handleSubmitChallenge(){
     mapDoc = null; voiceNote = null; challengeMode = null;
     if(photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
     photoBlob = null; photoPreviewUrl = null;
+    clearDrafts(['challengeText']);
     setState({loading:false});
     navigate('shareSuccess');
   }catch(err){
@@ -1893,7 +1996,7 @@ function viewAchievements(){
         ${avatarHtml(p, 84)}
         <button class="avatar-edit-btn" data-action="open-avatar-picker" aria-label="تغيير الصورة">${icon('camera',14)}</button>
       </div>
-      <h2 style="margin:10px 0 0;">${p.displayName || ''}</h2>
+      <h2 style="margin:10px 0 0;">${mmEsc(p.displayName || '')}</h2>
       <button class="link-btn" style="margin:2px 0 0;" data-action="open-avatar-picker">تغيير الصورة</button>
       <div class="section-picker">
         <span class="section-picker-label">شعبتي</span>
@@ -1992,10 +2095,10 @@ function viewStudentProfile(){
   const s = state.viewedStats || {points:0, explanationsCount:0, answersCount:0, likesReceived:0, helpedCount:0};
   return `
   <div class="content-app">
-    ${pageHead(st.displayName || 'ملف طالبة')}
+    ${pageHead(mmEsc(st.displayName || 'ملف طالبة'))}
     <div class="dash-header">
       ${avatarHtml(st, 84)}
-      <h2 style="margin:10px 0 0;">${st.displayName || ''}</h2>
+      <h2 style="margin:10px 0 0;">${mmEsc(st.displayName || '')}</h2>
       <div class="points-big">${s.points} PeerPoints</div>
     </div>
     <div class="stats-grid">
@@ -2044,8 +2147,8 @@ function viewTeacherHome(){
   <div class="content-app">
     <div class="dash-header">
       <button class="theme-toggle theme-toggle-abs" data-action="toggle-theme" aria-label="تبديل الوضع الداكن">${icon(effectiveTheme()==='dark'?'sun':'moon',17)}</button>
-      <div class="dash-avatar">${(p.displayName||'?')[0]}</div>
-      <h2 style="margin:0;">${p.displayName || ''}</h2>
+      <div class="dash-avatar">${mmEsc((p.displayName||'?')[0])}</div>
+      <h2 style="margin:0;">${mmEsc(p.displayName || '')}</h2>
       <span class="role-chip teacher">${icon('teacher',14)}<span>معلمة</span></span>
     </div>
     <button class="role-card" data-action="nav-teacher-review" style="margin-top:4px;">
@@ -2122,8 +2225,8 @@ function pendingPostCard(p){
     </div>
     ${p.title ? `<div class="p-title">${mmEsc(p.title)}</div>` : ''}
     <div class="p-body" style="margin-bottom:12px;">${mmEsc(p.content)}</div>
-    ${p.imageUrl ? `<img src="${p.imageUrl}" class="post-image" alt="صورة الشرح" loading="lazy" style="margin-bottom:12px;">` : ''}
-    ${p.voiceNote && p.voiceNote.dataUrl ? `<audio controls src="${p.voiceNote.dataUrl}" class="post-audio" style="margin-bottom:12px;"></audio>` : ''}
+    ${safeMediaUrl(p.imageUrl) ? `<img src="${safeMediaUrl(p.imageUrl)}" class="post-image" alt="صورة الشرح" loading="lazy" style="margin-bottom:12px;">` : ''}
+    ${p.voiceNote && safeMediaUrl(p.voiceNote.dataUrl) ? `<audio controls src="${safeMediaUrl(p.voiceNote.dataUrl)}" class="post-audio" style="margin-bottom:12px;"></audio>` : ''}
     ${mindMapBlock(p)}
     <div style="display:flex; gap:8px;">
       <button class="btn btn-primary" style="width:auto; flex:1;" data-action="approve-post" data-id="${p.id}">${icon('check',17)} اعتماد</button>
@@ -2231,7 +2334,29 @@ function viewTeacherStats(){
 }
 
 /* ---------- main render ---------- */
+/* ---------- مسودات الكتابة ----------
+   نص الشرح/السؤال/إجابة التحدي يُحفظ على الجهاز أثناء الكتابة، ويُعاد بعد أي
+   إعادة رسم أو فشل في الإرسال، ويُمسح فقط بعد نجاح الإرسال. */
+const DRAFT_IDS = ['postTitle', 'postContent', 'challengeText', 'questionText'];
+const draftKey = (id) => 'pu_draft_' + ((state.profile && state.profile.uid) || 'anon') + '_' + id;
+function restoreDrafts(){
+  DRAFT_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if(!el || el.value) return;
+    try{ const v = localStorage.getItem(draftKey(id)); if(v) el.value = v; }catch(_e){}
+  });
+}
+function clearDrafts(ids = DRAFT_IDS){ ids.forEach(id => { try{ localStorage.removeItem(draftKey(id)); }catch(_e){} }); }
+document.addEventListener('input', (e) => {
+  const id = e.target && e.target.id;
+  if(!id || !DRAFT_IDS.includes(id)) return;
+  try{ localStorage.setItem(draftKey(id), e.target.value); }catch(_e){}
+});
 function render(){
+  renderView();
+  restoreDrafts();
+}
+function renderView(){
   const app = document.getElementById('app');
   if(state.view !== 'sharePost' && state.view !== 'challengeShare' && mediaStream){
     stopRecording();
@@ -2243,8 +2368,17 @@ function render(){
     app.innerHTML = `<div class="content" style="text-align:center; padding-top:80px; color:var(--ink-soft); font-size:13px;">جارِ التحميل...</div>`;
     return;
   }
+  if(state.view === 'loadError'){
+    app.innerHTML = `<div class="content" style="text-align:center; padding-top:80px;">
+      <div style="font-weight:800; font-size:18px; color:var(--ink); margin-bottom:8px;">الاتصال ضعيف</div>
+      <div style="color:var(--ink-soft); font-size:14px; margin-bottom:18px;">ما قدرنا نحمّل حسابك. تحققي من الإنترنت وحاولي مرة ثانية.</div>
+      <button class="btn btn-primary" data-action="retry-profile" style="max-width:260px; margin:0 auto;">حاولي مرة ثانية</button>
+    </div>`;
+    return;
+  }
   { const sh = document.querySelector('.shell'); if(sh) sh.classList.toggle('hm-wide', state.view === 'landing'); }
   if(state.view === 'landing'){ app.innerHTML = viewLanding(); initLanding(); return; }
+  teardownLanding();
   if(state.view === 'roleChoice'){ app.innerHTML = viewRoleChoice(); return; }
   if(state.view === 'authForm'){ app.innerHTML = viewAuthForm(); return; }
   if(state.guest && !['guestHome','guestPosts','challengeAnswers','aboutStory'].includes(state.view)){ state.view = 'guestHome'; }
@@ -2272,6 +2406,42 @@ function render(){
   app.innerHTML = viewLanding();
 }
 
+/* ---------- استجابة فورية للتنقل ----------
+   الصفحات التي تنتظر الشبكة: شريط تحميل فوري أعلى الشاشة، وتجاهل الضغط
+   المكرر حتى ينتهي الطلب، ورسالة واضحة إذا فشل التحميل بدل خطأ عام. */
+let navBusy = false;
+function navProgress(on){
+  let b = document.getElementById('nav-progress');
+  if(on && !b){ b = document.createElement('div'); b.id = 'nav-progress'; b.setAttribute('aria-hidden', 'true'); document.body.appendChild(b); }
+  if(b) b.classList.toggle('on', !!on);
+}
+function guardNav(fn){
+  return async function(...args){
+    if(navBusy) return;
+    navBusy = true;
+    navProgress(true);
+    try{ return await fn.apply(this, args); }
+    catch(err){ showToast('تعذّر التحميل. تحققي من الاتصال وحاولي مرة ثانية.'); }
+    finally{ navBusy = false; navProgress(false); }
+  };
+}
+openLearnPath = guardNav(openLearnPath);
+openLearnTeacher = guardNav(openLearnTeacher);
+openSubjectLessons = guardNav(openSubjectLessons);
+openLesson = guardNav(openLesson);
+openChallengeAnswers = guardNav(openChallengeAnswers);
+openSavedPosts = guardNav(openSavedPosts);
+openAchievements = guardNav(openAchievements);
+openStudentsList = guardNav(openStudentsList);
+openStudentProfile = guardNav(openStudentProfile);
+openQuestionsList = guardNav(openQuestionsList);
+openTeacherStats = guardNav(openTeacherStats);
+openTeacherReview = guardNav(openTeacherReview);
+openTeacherComments = guardNav(openTeacherComments);
+openWinnerAdmin = guardNav(openWinnerAdmin);
+openGuestPosts = guardNav(openGuestPosts);
+openGuestChallenge = guardNav(openGuestChallenge);
+
 /* ---------- events ---------- */
 document.addEventListener('change', (e) => {
   if(e.target.id === 'postLesson'){
@@ -2298,6 +2468,11 @@ document.addEventListener('click', (e) => {
   const el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
   if(!el) return;
   const action = el.dataset.action;
+  if(action === 'retry-profile'){
+    const u = auth.currentUser;
+    if(u) loadProfileAndGo(u.uid); else openLanding();
+    return;
+  }
   if(action === 'choose-role'){
     setState({view:'authForm', role: el.dataset.role, mode:'login', error:'', success:''});
   } else if(action === 'back-to-landing'){

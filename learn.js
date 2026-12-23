@@ -26,7 +26,7 @@ const LS = {
   fin: null,           // حالة التقييم الختامي
   sim: null, game: null,
   simTouched: {t: false, m: false},
-  saveWarned: false, loaded: false,
+  saveWarned: false, loaded: false, loadedUid: null,
 };
 
 /* ---------- أدوات صغيرة ---------- */
@@ -207,26 +207,118 @@ function blankRec(lesson){
   };
 }
 async function persist(lessonId, patch){
+  await ensureLoaded();
   const lesson = findLesson(lessonId);
-  const rec = Object.assign(LS.progress[lessonId] || blankRec(lesson), patch, {updatedAtMs: Date.now()});
-  LS.progress[lessonId] = rec;
-  if(LS.guest) return;
+  const rec = Object.assign({}, LS.progress[lessonId] || blankRec(lesson), patch, {updatedAtMs: Date.now()});
+  await saveRec(rec);
+}
+
+/* ---------- حفظ آمن للتقدم ----------
+   1) لا كتابة قبل تحميل التقدم المحفوظ (كان يُكتب سجل فارغ فوق السجل الحقيقي).
+   2) دمج مع المحفوظ مع الاحتفاظ بأفضل نتيجة وأبعد خطوة.
+   3) إذا فشل الحفظ (انقطاع) يُحفظ في طابور على الجهاز ويُعاد تلقائيًا عند عودة الاتصال. */
+function mergeBest(prev, next){
+  if(!prev || prev.studentUid !== next.studentUid) return next;
+  const r = Object.assign({}, prev, next);
+  r.createdAtMs = prev.createdAtMs || next.createdAtMs;
+  r.attempts = Math.max(prev.attempts || 0, next.attempts || 0);
+  r.maxStep = Math.max(prev.maxStep || 0, next.maxStep || 0);
+  r.gameScore = Math.max(prev.gameScore || 0, next.gameScore || 0);
+  if(next.lessonId !== 'diag' && (prev.finalScore || 0) > (next.finalScore || 0)){
+    r.finalScore = prev.finalScore; r.finalCorrect = prev.finalCorrect; r.finalTotal = prev.finalTotal; r.missed = prev.missed || [];
+  }
+  if((prev.checkTotal || 0) > (next.checkTotal || 0)){ r.checkCorrect = prev.checkCorrect; r.checkTotal = prev.checkTotal; }
+  r.mastered = !!(prev.mastered || next.mastered);
+  r.completed = !!(prev.completed || next.completed);
+  r.completedAtMs = prev.completedAtMs || next.completedAtMs || 0;
+  return r;
+}
+const qKey = (uid) => 'pu_lp_queue_' + uid;
+function readQueue(uid){ try{ return JSON.parse(localStorage.getItem(qKey(uid)) || '{}') || {}; }catch(_e){ return {}; } }
+function writeQueue(uid, q){ try{ if(Object.keys(q).length) localStorage.setItem(qKey(uid), JSON.stringify(q)); else localStorage.removeItem(qKey(uid)); }catch(_e){} }
+async function saveRec(rec){
+  const merged = mergeBest(LS.progress[rec.lessonId], rec);
+  LS.progress[rec.lessonId] = merged;
+  if(LS.guest || !merged.studentUid) return true;
+  const id = merged.studentUid + '_' + merged.lessonId;
+  if(!LS.loaded){ const q = readQueue(merged.studentUid); q[id] = merged; writeQueue(merged.studentUid, q); warnSave(); return false; }
   try{
-    await D.fs.setDoc(D.fs.doc(D.db, 'learnProgress', rec.studentUid + '_' + lessonId), rec);
+    await D.fs.setDoc(D.fs.doc(D.db, 'learnProgress', id), merged);
+    const q = readQueue(merged.studentUid); if(q[id]){ delete q[id]; writeQueue(merged.studentUid, q); }
+    return true;
   }catch(err){
-    if(!LS.saveWarned){ LS.saveWarned = true; D.showToast('تعذّر حفظ تقدمك على الخادم. أكملي، وسنحاول مجددًا لاحقًا.'); }
+    const q = readQueue(merged.studentUid); q[id] = merged; writeQueue(merged.studentUid, q);
+    warnSave();
+    return false;
   }
 }
-export function setGuest(on){ LS.guest = !!on; LS.progress = {}; LS.loaded = false; }
-export async function loadProgress(){
-  if(LS.guest){ LS.progress = LS.progress || {}; return; }
-  const uid = D.getState().profile.uid;
+function warnSave(){
+  if(!LS.saveWarned){ LS.saveWarned = true; D.showToast('تعذّر حفظ تقدمك الآن. أكملي، وسيُحفظ تلقائيًا عند عودة الاتصال.'); }
+}
+let flushing = false;
+async function flushQueue(){
+  const p = D.getState().profile;
+  if(flushing || LS.guest || !p || !p.uid || !LS.loaded) return;
+  const q = readQueue(p.uid), ids = Object.keys(q);
+  if(!ids.length) return;
+  flushing = true;
   try{
-    const snap = await D.fs.getDocs(D.fs.query(D.fs.collection(D.db, 'learnProgress'), D.fs.where('studentUid', '==', uid)));
-    LS.progress = {};
-    snap.docs.forEach(d => { const r = d.data(); LS.progress[r.lessonId] = r; });
-    LS.loaded = true;
-  }catch(err){ /* نكمل بدون تقدم محفوظ */ }
+    for(const id of ids){
+      const rec = q[id];
+      if(!rec || rec.studentUid !== p.uid) continue;
+      const merged = mergeBest(LS.progress[rec.lessonId], rec);
+      try{
+        await D.fs.setDoc(D.fs.doc(D.db, 'learnProgress', id), merged);
+        LS.progress[rec.lessonId] = merged;
+        const cur = readQueue(p.uid); delete cur[id]; writeQueue(p.uid, cur);
+      }catch(_e){ break; }
+    }
+  }finally{ flushing = false; LS.saveWarned = false; }
+}
+if(typeof window !== 'undefined') window.addEventListener('online', () => { flushQueue(); });
+
+export function setGuest(on){ LS.guest = !!on; LS.progress = {}; LS.loaded = false; LS.loadedUid = null; loadingProgress = null; }
+// يُستدعى عند تسجيل الخروج: لا يبقى تقدم طالبة سابقة على جهاز مشترك
+export function resetForUser(){
+  LS.progress = {}; LS.loaded = false; LS.loadedUid = null; LS.all = null; LS.saveWarned = false;
+  loadingProgress = null;
+}
+let loadingProgress = null;
+async function ensureLoaded(){
+  if(LS.guest) return;
+  const p = D.getState().profile;
+  if(!p || !p.uid) return;
+  if(LS.loaded && LS.loadedUid === p.uid) return;
+  await loadProgress();
+}
+export function loadProgress(){
+  if(LS.guest){ LS.progress = LS.progress || {}; return Promise.resolve(); }
+  const p = D.getState().profile;
+  if(!p || !p.uid) return Promise.resolve();
+  const uid = p.uid;
+  if(loadingProgress && loadingProgress.uid === uid) return loadingProgress.promise;
+  if(LS.loadedUid && LS.loadedUid !== uid){ LS.progress = {}; LS.loaded = false; }
+  const promise = (async () => {
+    for(let i = 0; i < 3; i++){
+      try{
+        const snap = await D.fs.getDocs(D.fs.query(D.fs.collection(D.db, 'learnProgress'), D.fs.where('studentUid', '==', uid)));
+        const local = LS.loadedUid === uid ? LS.progress : {};
+        const fresh = {};
+        snap.docs.forEach(d => { const r = d.data(); fresh[r.lessonId] = r; });
+        // ما حُفظ محليًا ولم يصل للخادم بعد يُدمج مع المحفوظ
+        Object.keys(local).forEach(k => { fresh[k] = mergeBest(fresh[k], local[k]); });
+        LS.progress = fresh; LS.loaded = true; LS.loadedUid = uid;
+        flushQueue();
+        return;
+      }catch(err){
+        if(err && err.code === 'permission-denied') break;
+        await new Promise(r => setTimeout(r, 700 * (i + 1)));
+      }
+    }
+    /* نكمل بدون تقدم محفوظ؛ الحفظ يُؤجَّل في الطابور ولا يُكتب فوق شيء */
+  })().finally(() => { if(loadingProgress && loadingProgress.promise === promise) loadingProgress = null; });
+  loadingProgress = {uid, promise};
+  return promise;
 }
 export async function loadAllProgress(){
   try{
@@ -326,20 +418,33 @@ function depthFollow(on){
   if(DF){ window.removeEventListener('scroll', DF.fn); window.removeEventListener('resize', DF.fn); DF = null; }
   if(!on || reduced() || !LS.root) return;
   let raf = 0;
+  // نقرأ كل الأبعاد أولًا ثم نكتب الأنماط دفعة واحدة (بدل قراءة/كتابة متناوبة
+  // تُجبر المتصفح على إعادة التخطيط مع كل بطاقة)، ونحفظ قائمة العناصر مرة واحدة.
+  let stations = null, decors = null, lastY = -1;
+  const lowEnd = (navigator.hardwareConcurrency || 4) <= 4 && /iPad|iPhone|Android/i.test(navigator.userAgent || '');
   const fn = () => { if(raf) return; raf = requestAnimationFrame(() => {
     raf = 0; if(!LS.root) return;
+    if(window.scrollY === lastY && stations) return;
+    lastY = window.scrollY;
+    if(!stations || !stations.length || !stations[0].isConnected){
+      stations = [...LS.root.querySelectorAll('.mp-st')];
+      decors = [...LS.root.querySelectorAll('.mp-decor')].map(box => ({box, items: [...box.querySelectorAll('.mp-dc')]}));
+    }
     const vh = window.innerHeight, mid = vh * .5;
-    LS.root.querySelectorAll('.mp-st').forEach(el => {
-      const r = el.getBoundingClientRect();
+    const stRects = stations.map(el => el.getBoundingClientRect());
+    const dcRects = decors.map(d => d.box.getBoundingClientRect());
+    stations.forEach((el, k) => {
+      const r = stRects[k];
       if(r.bottom < -200 || r.top > vh + 200) return;
       const d = Math.max(-1.3, Math.min(1.3, ((r.top + r.height / 2) - mid) / vh * 2));
-      el.style.setProperty('--rx', (d * 17).toFixed(2) + 'deg');
+      if(!lowEnd) el.style.setProperty('--rx', (d * 17).toFixed(2) + 'deg');
       el.style.setProperty('--sc', (1 - Math.abs(d) * .07).toFixed(3));
       el.style.setProperty('--lift', ((1 - Math.min(1, Math.abs(d))) * 1).toFixed(3));
     });
-    LS.root.querySelectorAll('.mp-decor').forEach(box => {
-      const r = box.getBoundingClientRect(), off = (r.top + r.height / 2) - mid;
-      box.querySelectorAll('.mp-dc').forEach(i => i.style.transform = `translateY(${(-off * Number(i.dataset.d) * .35).toFixed(1)}px) rotate(${(off * .03).toFixed(1)}deg)`);
+    decors.forEach((d, k) => {
+      const r = dcRects[k], off = (r.top + r.height / 2) - mid;
+      if(r.bottom < -300 || r.top > vh + 300) return;
+      d.items.forEach(i => i.style.transform = `translateY(${(-off * Number(i.dataset.d) * .35).toFixed(1)}px) rotate(${(off * .03).toFixed(1)}deg)`);
     });
   }); };
   DF = {fn}; window.addEventListener('scroll', fn, {passive: true}); window.addEventListener('resize', fn); fn();
@@ -456,9 +561,8 @@ async function diagFinish(){
     attempts: ((prev && prev.attempts) || 0) + 1, mastered: false, completed: true, completedAtMs: Date.now(),
     createdAtMs: (prev && prev.createdAtMs) || Date.now(), updatedAtMs: Date.now(),
   };
-  LS.progress.diag = rec;
-  try{ if(!LS.guest) await D.fs.setDoc(D.fs.doc(D.db, 'learnProgress', rec.studentUid + '_diag'), rec); }
-  catch(err){ D.showToast('تعذّر حفظ نتيجة الاختبار على الخادم، لكنها ظاهرة لك الآن.'); }
+  await ensureLoaded();
+  await saveRec(rec);
   LS.dg = false; LS.fin = null;
   const d = diagRec();
   document.getElementById('lr-body').innerHTML = `
@@ -676,9 +780,8 @@ async function fxFinish(){
     attempts: ((prev && prev.attempts) || 0) + 1, mastered: false, completed: true, completedAtMs: Date.now(),
     createdAtMs: (prev && prev.createdAtMs) || Date.now(), updatedAtMs: Date.now(),
   };
-  LS.progress.final = rec;
-  try{ if(!LS.guest) await D.fs.setDoc(D.fs.doc(D.db, 'learnProgress', rec.studentUid + '_final'), rec); }
-  catch(err){ D.showToast('تعذّر حفظ نتيجتك على الخادم، لكنها ظاهرة لك الآن.'); }
+  await ensureLoaded();
+  await saveRec(rec);
   const used = Math.min(FX_SECONDS, Math.floor((Date.now() - f.start) / 1000));
   const rows = UNITS.map((u, i) => {
     const rs = res.filter(r => r.it.ch === i + 1), c = rs.filter(r => r.ok).length, t = rs.length;

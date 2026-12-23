@@ -1,0 +1,299 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function myRole() {
+      return isSignedIn()
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : null;
+    }
+    function isTeacher() {
+      return myRole() == 'teacher';
+    }
+    // روابط الوسائط المقبولة: ملفات Firebase Storage فقط (حماية من حقن الكود)
+    function isStorageUrl(v) {
+      return v is string && v.size() <= 2000
+        && v.matches('^https://firebasestorage[.]googleapis[.]com/v0/b/.*');
+    }
+    function okText(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+    function changed(k) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny([k]);
+    }
+    function okName(v) {
+      return v is string && v.size() > 0 && v.size() <= 60;
+    }
+
+    // ==============================
+    // config/*  →  إعدادات النظام (مثل رمز تفعيل المعلمات)
+    // لا يُسمح لأي عميل (طالبة أو معلمة) بقراءتها أو كتابتها مباشرة.
+    // لكن قواعد /users/{uid} أدناه تقدر تقرأها داخليًا أثناء التحقق فقط.
+    // ==============================
+    match /config/{doc} {
+      allow read, write: if false;
+    }
+
+    // ==============================
+    // users/{uid}  →  ملف كل مستخدمة (طالبة أو معلمة)
+    // ==============================
+    match /users/{uid} {
+
+      // أي مستخدمة مسجّلة تقرأ الملفات (الاسم والصورة والشعبة لعرضها على المشاركات).
+      // لذلك لا يُحفظ في هذه الملفات أي شيء حساس: لا بريد ولا رمز معلمة.
+      allow read: if isSignedIn();
+
+      // إنشاء حساب طالبة: حقول محددة فقط، والدور 'student' والنقاط صفر.
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'role', 'displayName', 'points', 'createdAt', 'section'])
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'student'
+        && request.resource.data.points == 0
+        && okName(request.resource.data.displayName);
+
+      // إنشاء حساب معلمة: يُكتب في نفس الدفعة مستند teacherClaims/{uid} الذي
+      // لا يُقبل إلا بالرمز الصحيح (انظري القاعدة أدناه). الرمز لا يُحفظ هنا.
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'role', 'displayName', 'points', 'createdAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'teacher'
+        && request.resource.data.points == 0
+        && okName(request.resource.data.displayName)
+        && existsAfter(/databases/$(database)/documents/teacherClaims/$(uid));
+
+      // تعديل الطالبة لملفها: الاسم والصورة والشعبة فقط، أو حذف الحقول القديمة
+      // الحساسة (email و activationCode). لا يمكن تغيير الدور أو النقاط.
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['displayName', 'avatarId', 'avatarUrl', 'section', 'email', 'activationCode'])
+        && !(changed('email') && 'email' in request.resource.data)
+        && !(changed('activationCode') && 'activationCode' in request.resource.data)
+        && (!changed('displayName') || okName(request.resource.data.displayName))
+        && (!changed('avatarId') || request.resource.data.avatarId == null || okText(request.resource.data.avatarId, 40))
+        && (!changed('avatarUrl') || request.resource.data.avatarUrl == null || isStorageUrl(request.resource.data.avatarUrl))
+        && (!changed('section') || request.resource.data.section in ['1', '2', '3']);
+
+      // المعلمة تحذف البريد ورمز التفعيل القديمين من ملفات الطالبات (تنظيف فقط).
+      allow update: if isTeacher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'activationCode'])
+        && !('email' in request.resource.data)
+        && !('activationCode' in request.resource.data);
+
+      allow delete: if false;
+    }
+
+    // ==============================
+    // teacherClaims/{uid}  →  إثبات رمز تفعيل المعلمة عند إنشاء الحساب.
+    // لا يقرؤه أحد إطلاقًا، ولا يُقبل إلا إذا طابق config/teacherCode.
+    // ==============================
+    match /teacherClaims/{uid} {
+      allow read: if false;
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['code'])
+        && request.resource.data.code is string
+        && request.resource.data.code == get(/databases/$(database)/documents/config/teacherCode).data.code;
+      allow update, delete: if false;
+    }
+
+    // ==============================
+    // subjects/{id}  →  المواد الدراسية (نبدأ بمادة واحدة: الفيزياء)
+    // lessons/{id}   →  الدروس، كل درس مرتبط بمادة عبر subjectId
+    // القراءة لأي مستخدمة مسجّلة دخول، والكتابة للمعلمة فقط
+    // (تُستخدم حاليًا فقط لتهيئة المحتوى الأساسي من لوحة المعلمة)
+    // ==============================
+    match /subjects/{subjectId} {
+      allow read: if isSignedIn();
+      allow write: if isTeacher();
+    }
+    match /lessons/{lessonId} {
+      allow read: if isSignedIn();
+      allow write: if isTeacher();
+    }
+
+    // ==============================
+    // posts/{id}  →  شروحات الطالبات (فهمتها بطريقتي)
+    // كل مشاركة تُنشأ دائمًا بحالة "pending"، ولا تظهر لبقية
+    // الطالبات إلا بعد اعتمادها من المعلمة (المرحلة 4).
+    // صاحبة المشاركة تقدر تشوف مشاركتها بنفسها حتى وهي pending.
+    // ==============================
+    match /posts/{postId} {
+      // قراءة عامة للمشاركات المعتمدة فقط (لوضع «تصفّح كزائرة» بلا حساب).
+      // المشاركات المعلّقة تبقى لصاحبتها والمعلمة فقط.
+      allow read: if resource.data.status == 'approved' || (isSignedIn() && (
+        resource.data.studentUid == request.auth.uid ||
+        isTeacher()
+      ));
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['lessonId', 'subjectId', 'studentUid', 'studentName', 'type', 'title', 'content', 'mindMap', 'voiceNote', 'imageUrl', 'challengeKey', 'status', 'likes', 'createdAt', 'createdAtMs'])
+        && request.resource.data.studentUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.likes == 0
+        && okText(request.resource.data.get('studentName', ''), 60)
+        && okText(request.resource.data.get('title', ''), 200)
+        && okText(request.resource.data.get('content', ''), 8000)
+        && (request.resource.data.get('imageUrl', null) == null || isStorageUrl(request.resource.data.imageUrl))
+        && (request.resource.data.get('voiceNote', null) == null
+            || (request.resource.data.voiceNote is map && isStorageUrl(request.resource.data.voiceNote.dataUrl)));
+      allow update: if isTeacher();
+      // الحذف: المعلمة، أو صاحبة المشاركة نفسها (تحذف مشاركتها فقط، أي حالة)
+      allow delete: if isTeacher() || isOwner(resource.data.studentUid);
+    }
+
+    // ==============================
+    // questions/{id}  →  أسئلة الطالبات (أنقذوني)
+    // مرئية للجميع فور نشرها، بدون اعتماد مسبق.
+    // ==============================
+    match /questions/{questionId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['lessonId', 'subjectId', 'studentUid', 'studentName', 'text', 'createdAt', 'createdAtMs'])
+        && request.resource.data.studentUid == request.auth.uid
+        && okText(request.resource.data.get('studentName', ''), 60)
+        && okText(request.resource.data.text, 3000);
+      allow update: if isTeacher();
+      allow delete: if isTeacher();
+    }
+
+    // ==============================
+    // answers/{id}  →  إجابات الطالبات على الأسئلة
+    // مرئية للجميع فور نشرها.
+    // ==============================
+    match /answers/{answerId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['questionId', 'studentUid', 'studentName', 'text', 'createdAt', 'createdAtMs'])
+        && request.resource.data.studentUid == request.auth.uid
+        && okText(request.resource.data.get('studentName', ''), 60)
+        && okText(request.resource.data.text, 3000);
+      allow update: if isTeacher();
+      allow delete: if isTeacher();
+    }
+
+    // ==============================
+    // interactions/{postId_uid}  →  سجل "أفادني" لكل طالبة على كل مشاركة.
+    // المعرّف ثابت (postId_uid) عمدًا: محاولة إنشائه مرتين تُعامل كـ"تعديل"
+    // مرفوض تمامًا، فيستحيل على الطالبة تضغط "أفادني" أكثر من مرة على نفس
+    // المشاركة مهما حاولت. لا نخزّن عدّاد "likes" قابل للتعديل على المشاركة
+    // نفسها؛ عدد "أفادني" يُحسب من عدد هذي المستندات مباشرة.
+    // ==============================
+    match /interactions/{interactionId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.studentUid == request.auth.uid
+        && interactionId == request.resource.data.postId + '_' + request.auth.uid
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.studentUid != request.auth.uid;
+      allow update: if false;
+      // الحذف فقط لصاحبة المشاركة (تنظّف إعجابات مشاركتها عند حذفها). يُحذف قبل مستند المشاركة نفسه.
+      allow delete: if isSignedIn()
+        && get(/databases/$(database)/documents/posts/$(resource.data.postId)).data.studentUid == request.auth.uid;
+    }
+
+    // ==============================
+    // ==============================
+    // challenge/current  →  تحدي اليوم. مستند واحد بمعرّف ثابت.
+    // أي طالبة تقرأه، والمعلمة فقط تقدر تكتبه أو تغيّره.
+    // ==============================
+    match /challenge/{docId} {
+      allow read: if true;   // التحدي الحالي مقروء للزائرة أيضًا
+      allow write: if isTeacher();
+    }
+
+    // ==============================
+    // bookmarks/{postId_uid}  →  شروحات احتفظت فيها الطالبة عشان ترجع لها.
+    // نفس فكرة interactions: معرّف ثابت يربط الطالبة بالمشاركة، تقدر
+    // تنشئه أو تحذفه (تحفظ/تلغي حفظ) لكن ما تقدر تحفظ باسم طالبة ثانية.
+    // ==============================
+    // ==============================
+    // spaceFacts/{id}  →  معلومة فضائية قصيرة تشاركها الطالبة بالمحطة
+    // الثالثة من "رحلة الاستكشاف" (ميزة أسبوع الفضاء). نفس نمط questions
+    // بالضبط: أي طالبة تضيف باسمها فقط، وتُعرض للجميع كحائط مشاركة.
+    // ==============================
+    // ==============================
+    // landingComments/{id}  →  "وش رأيك بـ PeerUp؟" بصفحة البداية.
+    // بدون تسجيل دخول نهائيًا (حتى isSignedIn() ما نطلبها هنا عمدًا)،
+    // فالتحقق الوحيد هو شكل البيانات نفسها: اسم ونص قصيرين، وحقول
+    // محدّدة بالضبط (hasOnly) حتى ما ينحقن أي حقل إضافي بالمستند.
+    // الحذف محصور بالمعلمة فقط (لإخفاء تعليق غير مناسب).
+    // ==============================
+    match /landingComments/{commentId} {
+      allow read: if true;
+      allow create: if
+        request.resource.data.keys().hasOnly(['name', 'text', 'createdAt', 'createdAtMs']) &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40 &&
+        request.resource.data.text is string &&
+        request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300;
+      allow update: if false;
+      allow delete: if isTeacher();
+    }
+
+    // ==============================
+    // announcements/winner  →  إعلان الفائزة بالتحدي (مستند واحد).
+    // يقرؤه أي زائر (يظهر في صفحة البداية العامة)، وتكتبه المعلمة فقط
+    // مع تحقق من شكل الحقول وأطوالها.
+    // ==============================
+    // ---- مسار التعلم الذاتي: تقدم كل طالبة بكل درس ----
+    match /learnProgress/{docId} {
+      allow read: if isSignedIn() && (isTeacher() || resource.data.studentUid == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.studentUid == request.auth.uid
+        && docId == request.auth.uid + '_' + request.resource.data.lessonId
+        && request.resource.data.lessonId is string && request.resource.data.lessonId.size() <= 30
+        && request.resource.data.keys().hasOnly(['studentUid','studentName','section','unitId','lessonId','maxStep','checkCorrect','checkTotal','gameScore','finalScore','finalCorrect','finalTotal','missed','attempts','mastered','completed','completedAtMs','createdAtMs','updatedAtMs'])
+        && request.resource.data.maxStep is number && request.resource.data.maxStep >= 0 && request.resource.data.maxStep <= 20
+        && request.resource.data.gameScore is number && request.resource.data.gameScore >= 0 && request.resource.data.gameScore <= 100
+        && request.resource.data.finalScore is number && request.resource.data.finalScore >= 0 && request.resource.data.finalScore <= 100
+        && request.resource.data.missed is list && request.resource.data.missed.size() <= 30
+        && request.resource.data.attempts is number && request.resource.data.attempts <= 500;
+      allow update: if isSignedIn()
+        && resource.data.studentUid == request.auth.uid
+        && request.resource.data.studentUid == request.auth.uid
+        && request.resource.data.lessonId == resource.data.lessonId
+        && request.resource.data.keys().hasOnly(['studentUid','studentName','section','unitId','lessonId','maxStep','checkCorrect','checkTotal','gameScore','finalScore','finalCorrect','finalTotal','missed','attempts','mastered','completed','completedAtMs','createdAtMs','updatedAtMs'])
+        && request.resource.data.maxStep is number && request.resource.data.maxStep >= 0 && request.resource.data.maxStep <= 20
+        && request.resource.data.gameScore is number && request.resource.data.gameScore >= 0 && request.resource.data.gameScore <= 100
+        && request.resource.data.finalScore is number && request.resource.data.finalScore >= 0 && request.resource.data.finalScore <= 100
+        && request.resource.data.missed is list && request.resource.data.missed.size() <= 30
+        && request.resource.data.attempts is number && request.resource.data.attempts <= 500;
+      allow delete: if isTeacher();
+    }
+
+    match /announcements/{docId} {
+      allow read: if true;
+      allow create, update: if isTeacher()
+        && docId == 'winner'
+        && request.resource.data.keys().hasOnly(['name', 'note', 'challenge', 'active', 'updatedAtMs'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.note is string && request.resource.data.note.size() <= 200
+        && request.resource.data.challenge is string && request.resource.data.challenge.size() <= 200
+        && request.resource.data.active is bool;
+      allow delete: if isTeacher();
+    }
+
+    // أسبوع الفضاء انتهى: القراءة فقط للأرشيف، ولا إضافة جديدة
+    match /spaceFacts/{factId} {
+      allow read: if true;
+      allow create, update: if false;
+      allow delete: if isTeacher();
+    }
+
+    match /bookmarks/{bookmarkId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.studentUid == request.auth.uid
+        && bookmarkId == request.resource.data.postId + '_' + request.auth.uid;
+      // تحذف الطالبة حفظها هي، أو صاحبة المشاركة تنظّف الحفظات عند حذف مشاركتها
+      allow delete: if isSignedIn() && (
+        resource.data.studentUid == request.auth.uid ||
+        get(/databases/$(database)/documents/posts/$(resource.data.postId)).data.studentUid == request.auth.uid
+      );
+      allow update: if false;
+    }
+  }
+}

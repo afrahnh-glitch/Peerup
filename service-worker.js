@@ -1,16 +1,17 @@
 /* ==================================================================
    PeerUp — Service Worker
-   يخزّن فقط الملفات الثابتة (HTML/CSS/JS/أيقونات) لتشغيل أسرع وعمل
-   محدود بدون إنترنت. لا يلمس أي طلب لـFirebase أو أي نطاق خارجي —
-   هذي دائمًا تروح للشبكة مباشرة، بياناتها حيّة ولا تُخزَّن أبدًا هنا.
+   يخزّن الملفات الثابتة فقط (HTML/CSS/JS/خطوط/أيقونات). أي طلب لـ Firebase
+   أو أي نطاق خارجي يذهب للشبكة مباشرة ولا يُخزَّن هنا أبدًا.
 
-   التحديث التلقائي: الكود (HTML/JS/CSS) يُجلب من الشبكة أولًا دائمًا (مع
-   التحقق من وجود نسخة أحدث)، والنسخة المخزّنة تُستخدم فقط لو ما فيه إنترنت.
-   فأي تحديث ترفعينه على GitHub يوصل للطالبات تلقائيًا بدون مسح أي شي.
-   وعند أول تفعيل لنسخة جديدة من هذا الملف تُحدَّث الصفحات المفتوحة مرة وحدة.
-   (تغيير CACHE_VERSION مو شرط لكل تحديث بعد الآن؛ يكفي لو غيّرتِ هذا الملف.)
+   كيف يصل التحديث (مهم):
+   - كل نسخة من المنصة تُخزَّن كاملة دفعة واحدة باسم CACHE_VERSION، والصفحة
+     تُفتح فورًا من النسخة المخزّنة (أسرع على الشبكات الضعيفة)، ولا تختلط
+     ملفات قديمة بجديدة أبدًا.
+   - عند رفع تحديث: غيّري CACHE_VERSION. تُنزَّل النسخة الجديدة كاملة في
+     الخلفية، ثم يظهر للطالبة شريط «يتوفر تحديث» وتختار متى تحدّث، فلا يضيع
+     ما تكتبه بإعادة تحميل مفاجئة.
    ================================================================== */
-const CACHE_VERSION = 'peerup-cache-v29';
+const CACHE_VERSION = 'peerup-cache-v30';
 
 const PRECACHE_URLS = [
   './',
@@ -59,67 +60,52 @@ const PRECACHE_URLS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_VERSION);
+    // cache:'reload' يتجاوز كاش المتصفح حتى تكون النسخة المخزّنة هي الأحدث فعلًا
+    await cache.addAll(PRECACHE_URLS.map((u) => new Request(u, {cache: 'reload'})));
+    // أول تثبيت (لا توجد نسخة سابقة): نفعّل مباشرة. التحديثات تنتظر موافقة الطالبة.
+    if(!self.registration.active) await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  if(event.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    const hadOld = keys.some((k) => k !== CACHE_VERSION);
     await Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k)));
     await self.clients.claim();
-    // تحديث فعلي (مو أول تثبيت): نعيد تحميل الصفحات المفتوحة مرة وحدة لتلتقط الكود الجديد.
-    if(hadOld){
-      const wins = await self.clients.matchAll({type: 'window'});
-      wins.forEach((c) => { try{ c.navigate(c.url); }catch(e){} });
-    }
   })());
 });
 
-const CODE_RE = /\.(?:js|css|html|webmanifest)$/i;
-
-// الكود: الشبكة أولًا (مع تجاوز كاش المتصفح)، والمخزّن للطوارئ بدون إنترنت.
-async function networkFirst(req){
+// النسخة المخزّنة أولًا (نسخة متسقة كاملة)، والشبكة فقط لما ليس مخزّنًا.
+async function cacheFirst(req){
   const cache = await caches.open(CACHE_VERSION);
+  const isNav = req.mode === 'navigate';
+  const url = new URL(req.url);
+  const isAppShell = isNav && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'));
+  const cached = isAppShell
+    ? (await cache.match('./index.html')) || (await cache.match('./'))
+    : await cache.match(req, {ignoreSearch: true});
+  if(cached) return cached;
   try{
-    const resp = await fetch(req, {cache: 'no-cache'});
+    const resp = await fetch(req);
     if(resp && resp.status === 200 && resp.type === 'basic') cache.put(req, resp.clone());
     return resp;
   }catch(err){
-    const cached = await cache.match(req, {ignoreSearch: true});
-    if(cached) return cached;
-    if(req.mode === 'navigate') return (await cache.match('./index.html')) || Response.error();
+    if(isNav) return (await cache.match('./index.html')) || Response.error();
     return Response.error();
   }
-}
-
-// الصور والأيقونات: نسخة المخزّن فورًا، وتتحدّث بالخلفية للمرة الجاية.
-async function staleWhileRevalidate(req){
-  const cache = await caches.open(CACHE_VERSION);
-  const cached = await cache.match(req);
-  const refresh = fetch(req).then((resp) => {
-    if(resp && resp.status === 200 && resp.type === 'basic') cache.put(req, resp.clone());
-    return resp;
-  }).catch(() => cached);
-  return cached || refresh;
 }
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
-
-  // أي طلب خارج نطاق موقعنا (Firebase Auth/Firestore/Storage، خطوط جوجل...)
-  // يمشي عادي للشبكة مباشرة — صفر تدخّل، صفر تخزين.
+  // أي طلب خارج نطاق موقعنا (Firebase وغيره) يمشي للشبكة مباشرة بلا تدخل.
   if (url.origin !== self.location.origin) return;
   if (req.method !== 'GET') return;
-
-  if(req.mode === 'navigate' || CODE_RE.test(url.pathname) || url.pathname.endsWith('/')){
-    event.respondWith(networkFirst(req));
-  }else{
-    event.respondWith(staleWhileRevalidate(req));
-  }
+  event.respondWith(cacheFirst(req));
 });

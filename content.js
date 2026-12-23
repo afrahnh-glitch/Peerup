@@ -127,10 +127,22 @@ export async function fetchAnswersForQuestion(db, questionId){
 export async function fetchQuestionsWithAnswers(db, lessonId){
   const base = collection(db, 'questions');
   const q = lessonId ? query(base, where('lessonId', '==', lessonId)) : query(base);
-  // سؤال + كل الإجابات بطلبين متوازيين (بدل طلب منفصل لكل سؤال)
-  const [snap, answersSnap] = await Promise.all([getDocs(q), getDocs(collection(db, 'answers'))]);
+  let snap, answerDocs;
+  if(lessonId){
+    // لدرس واحد: نقرأ إجابات أسئلة هذا الدرس فقط (دفعات من 30)، بدل كل إجابات المنصة
+    snap = await getDocs(q);
+    const ids = snap.docs.map(d => d.id);
+    const chunks = [];
+    for(let i = 0; i < ids.length; i += 30) chunks.push(ids.slice(i, i + 30));
+    const parts = await Promise.all(chunks.map(c => getDocs(query(collection(db, 'answers'), where('questionId', 'in', c)))));
+    answerDocs = parts.flatMap(p => p.docs);
+  }else{
+    // كل الأسئلة: سؤال + كل الإجابات بطلبين متوازيين
+    const [qs, answersSnap] = await Promise.all([getDocs(q), getDocs(collection(db, 'answers'))]);
+    snap = qs; answerDocs = answersSnap.docs;
+  }
   const byQuestion = {};
-  answersSnap.docs.forEach(d => {
+  answerDocs.forEach(d => {
     const a = {id: d.id, ...d.data()};
     (byQuestion[a.questionId] = byQuestion[a.questionId] || []).push(a);
   });

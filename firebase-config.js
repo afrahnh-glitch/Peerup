@@ -11,7 +11,4 @@ export const firebaseConfig = {
   appId: "1:336049557596:web:1716bd531744170336d699",
 };
 
-// رمز تفعيل المعلمات التجريبي — هذا فقط مرجع للتذكير، الرمز الحقيقي
-// المُعتمَد في التحقق موجود داخل مستند Firestore: config/teacherCode
-// (راجعي README.md لطريقة إنشائه). لا تعتمدي على القيمة هنا للأمان.
-export const TEACHER_CODE_HINT = "PEERUP-TCH-2026";
+// رمز تفعيل المعلمات محفوظ فقط داخل Firestore في config/teacherCode، ولا يُكتب في أي ملف من ملفات الموقع.
