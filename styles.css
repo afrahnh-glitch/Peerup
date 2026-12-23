@@ -1409,8 +1409,8 @@ body.guest-on .mp-wh{top:36px}
 .s8 .landing-comments-rail{margin-top:22px}
 .s8>.hm-btn{margin-top:20px}
 /* ٩ */
-.s9{background:var(--pu);color:#fff;padding-block:72px 36px;min-height:90svh}
-.hm-bigfinal{font-weight:800;font-size:clamp(100px,38vw,340px);line-height:1;display:block}
+.s9{background:#3A3160;color:#fff;padding-block:72px 36px;min-height:90svh}
+.hm-bigfinal{font-weight:800;font-size:clamp(100px,38vw,340px);line-height:1.32;display:block}
 .s9 .hm-lead{color:var(--ye);margin-top:14px}
 .s9 .landing-footer{margin-top:48px;text-align:right;background:transparent;border:0;padding:0;color:#fff}
 .s9 .landing-footer div{color:#fff}

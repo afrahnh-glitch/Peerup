@@ -1312,7 +1312,7 @@ function viewLanding(){
   <div class="hm-prog" aria-hidden="true"><i></i></div>
   <i class="hm-spark" aria-hidden="true"></i>
   <header class="landing-topbar" dir="rtl">
-    <div class="landing-topbar-brand"><img src="images/logo.png" alt="PeerUp"><span>PeerUp</span></div>
+    <div class="landing-topbar-brand"><img src="images/logo-white.png" alt="PeerUp"><span>PeerUp</span></div>
     <button class="landing-topbar-btn" data-action="nav-role-choice">تسجيل الدخول</button>
   </header>
 
