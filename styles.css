@@ -1591,3 +1591,57 @@ body.guest-on .mp-wh{top:36px}
 #nav-progress.on{opacity:1;animation:navProg 1s linear infinite}
 @keyframes navProg{from{background-position:-40% 0}to{background-position:140% 0}}
 @media (prefers-reduced-motion:reduce){#nav-progress.on{animation:none;background:#FFB703}}
+
+/* ==================================================================
+   الرئيسية للطالبة: تخفيف الزحمة البصرية (ديسمبر 2026)
+   نفس البنفسجي المطفي للواجهة، نصوص أصغر، حدود ناعمة بدل الخطوط الغامقة
+   والظلال المصمتة، ومسافات أوسع بين الأقسام. كل الأزرار والميزات كما هي.
+   ================================================================== */
+:root{--v2-hero:#3A3160;--v2-soft-line:rgba(42,27,94,.12);--v2-soft-bg:#F4F1FB}
+:root[data-theme="dark"]{--v2-soft-line:rgba(255,255,255,.12);--v2-soft-bg:#241C47}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--v2-soft-line:rgba(255,255,255,.12);--v2-soft-bg:#241C47}}
+
+.v2 .hero.hero-lab{background:var(--v2-hero);border-radius:0 0 24px 24px;padding-bottom:16px}
+.v2 .hero h1{font-size:clamp(20px,5.6vw,26px);line-height:1.35;margin:4px 0 0}
+.v2 .hero .sub{font-size:13px;font-weight:600;margin-top:2px}
+.v2 .hero-stats{gap:8px;margin-top:12px}
+.v2 .hero-stat{padding:7px 6px;border-radius:12px;border-width:1px;border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.06)}
+.v2 .hero-stat .hs-v{font-size:17px}
+.v2 .hero-stat .hs-l{font-size:10.5px;opacity:.85}
+
+.content-home.v2 > div[style*="padding:0 18px"]{display:flex;flex-direction:column;gap:12px;padding-top:16px!important}
+.content-home.v2 > div[style*="padding:0 18px"] > *{margin-top:0!important;margin-bottom:0!important}
+
+/* المحطة التالية: تبقى الكتلة الملوّنة الوحيدة، لكن أهدأ */
+.v2 .lab-resume{border-radius:18px;box-shadow:none;padding-block:12px}
+.v2 .lab-resume:active{transform:translateY(2px);box-shadow:none}
+.v2 .lab-rt b{font-size:15px}
+.v2 .lab-rt small{font-size:11.5px}
+
+/* تحدي الأسبوع: بطاقة فاتحة بلمسة صفراء بدل كتلة صفراء كاملة */
+.v2 .challenge-card{background:#FFF6DC;color:var(--v2-pu);box-shadow:none;border:1px solid #F3D98A;border-radius:18px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+:root[data-theme="dark"] .v2 .challenge-card{background:#3A2F17;border-color:#6B5521;color:#FFE7A6}
+.v2 .challenge-card .challenge-tag{font-size:14px;margin:0;flex:1 1 auto}
+.v2 .challenge-rocket{display:none}
+.v2 .challenge-btn{padding:8px 14px;font-size:13px;min-height:38px;border-radius:12px;margin:0;width:auto}
+.v2 .challenge-answers-link{font-size:12.5px;margin:0;flex-basis:100%;text-align:start}
+
+/* البطاقات: حد ناعم بلا ظل مصمت */
+.v2 .qa-grid{gap:10px;margin:0}
+.v2 .qa-card,.v2 .qa-card:hover{border:1px solid var(--v2-soft-line);box-shadow:none;border-radius:16px;background:var(--v2-card)}
+.v2 .qa-card:active{transform:scale(.98);box-shadow:none}
+.v2 .qa-grid .qa-card{padding:14px 10px;gap:8px}
+.v2 .qa-wide{padding:12px 14px}
+.v2 .qa-badge{width:40px;height:40px;border-radius:12px}
+.v2 .qa-badge .icon{width:20px;height:20px}
+.v2 .qa-title{font-size:13.5px;line-height:1.45}
+.v2 .qa-sub{font-size:11.5px;font-weight:500;margin-top:1px}
+
+/* نجمة الأسبوع والفصل الأكثر تفاعلًا */
+.v2 .weekly-row{gap:10px;margin:0}
+.v2 .weekly-card{border:1px solid var(--v2-soft-line);box-shadow:none;border-radius:16px;background:var(--v2-card)}
+
+/* حقول الكتابة: 16px على الأجهزة اللمسية حتى لا يكبّر سفاري الصفحة تلقائيًا عند الكتابة */
+@media (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select{font-size:16px!important}
+}
