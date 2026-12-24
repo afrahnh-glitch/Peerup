@@ -73,7 +73,7 @@ export const U1 = {
   id: 'u1',
   title: 'الجاذبية',
   sub: 'الفصل 1 · فيزياء 2',
-  theme: ['#7c5cfc', '#22d3ee'],
+  theme: ['#2F4A8A', '#22d3ee'],
   boss: {name: 'سيد المدارات'},
   bank: BANK1,
   lessons: [

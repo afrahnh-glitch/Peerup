@@ -29,8 +29,8 @@ const FIG_Q15 = FIG(`
   <circle cx="26" cy="76" r="7.5" fill="#ff8a3d" stroke="#c2410c" stroke-width="1.4"/>
   <circle cx="80" cy="100" r="7.5" fill="#ff8a3d" opacity=".4" stroke="#c2410c" stroke-width="1.2"/>
   <circle cx="134" cy="76" r="7.5" fill="#ff8a3d" opacity=".4" stroke="#c2410c" stroke-width="1.2"/>
-  <line x1="12" y1="76" x2="12" y2="100" stroke="#7C5CFC" stroke-width="1.6"/><line x1="8" y1="76" x2="16" y2="76" stroke="#7C5CFC" stroke-width="1.6"/><line x1="8" y1="100" x2="16" y2="100" stroke="#7C5CFC" stroke-width="1.6"/>
-  <text x="22" y="114" font-size="11" font-weight="800" fill="#7C5CFC" style="direction:ltr;unicode-bidi:plaintext">h = 5 m</text>`);
+  <line x1="12" y1="76" x2="12" y2="100" stroke="#1E2E5C" stroke-width="1.6"/><line x1="8" y1="76" x2="16" y2="76" stroke="#1E2E5C" stroke-width="1.6"/><line x1="8" y1="100" x2="16" y2="100" stroke="#1E2E5C" stroke-width="1.6"/>
+  <text x="22" y="114" font-size="11" font-weight="800" fill="#1E2E5C" style="direction:ltr;unicode-bidi:plaintext">h = 5 m</text>`);
 
 /* أعمدة الطاقة (الفقرة 20): [KE قبل، أخرى قبل، KE بعد، أخرى بعد] */
 const bars = (a, b, c, d) => {

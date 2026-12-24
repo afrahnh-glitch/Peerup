@@ -22,7 +22,7 @@ const COORD_LIMIT = 6000;
 
 // لون لكل فرع رئيسي (بنفسجي، سماوي، نعناعي، خوخي) — نفس هوية PeerUp
 export const MM_COLORS = [
-  {c: '#7C5CFC', s: '#EFE8FF'},
+  {c: '#1E2E5C', s: '#E3F2F8'},
   {c: '#65C7FF', s: '#E3F5FF'},
   {c: '#2FAF86', s: '#CFF7E7'},
   {c: '#E2924B', s: '#FFE9D2'},
@@ -403,7 +403,7 @@ export function mmThumbSvg(data){
     if(!n.parentId){
       const R = MM_ROOT_SIZE / 2;
       s += `<ellipse cx="${n.x}" cy="${n.y}" rx="${f(R * 1.56)}" ry="${f(R * 0.34)}" transform="rotate(-14 ${n.x} ${n.y})" fill="none" stroke="#65C7FF" stroke-width="${f(1.6 * sc)}" opacity=".55"/>`;
-      s += `<circle cx="${n.x}" cy="${n.y}" r="${R}" fill="#7C5CFC"/>`;
+      s += `<circle cx="${n.x}" cy="${n.y}" r="${R}" fill="#1E2E5C"/>`;
       const fit = mmFitText(n.text, R * 1.56, R * 1.22, fs * 1.08, fsMin, 3);
       s += txt(fit.lines, n.x, n.y, fit.fs, 800, '#fff');
     } else {
@@ -433,16 +433,16 @@ body.mm-open{overflow:hidden;}
   overflow:hidden; cursor:pointer; transition:transform .15s ease, box-shadow .15s ease;
 }
 .mm-preview .mm-preview-card{margin:0;}
-.mm-preview-card:hover{transform:translateY(-1px); box-shadow:0 12px 26px -16px rgba(124,92,252,.4);}
+.mm-preview-card:hover{transform:translateY(-1px); box-shadow:0 12px 26px -16px rgba(30,46,92,.4);}
 .mm-thumb{display:block; width:100%; height:auto; max-height:230px;}
 .mm-thumb text{font-family:'Tajawal',sans-serif; direction:rtl;}
-.mm-preview-cap{margin:6px -8px 0; padding:9px 12px; text-align:center; font-size:12px; font-weight:700; color:#7C5CFC; background:#E9D5FF;}
+.mm-preview-cap{margin:6px -8px 0; padding:9px 12px; text-align:center; font-size:12px; font-weight:700; color:#1E2E5C; background:#E3F2F8;}
 .mm-preview-actions{display:flex; gap:8px; align-items:center;}
 .mm-preview-actions .btn{flex:1;}
 .mm-empty{
   display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center;
   padding:18px 14px; border:1.6px dashed #EAE7F7; border-radius:18px; color:#7B8190; font-size:12.8px; line-height:1.7;
-  background:radial-gradient(200px 110px at 50% 0%, rgba(124,92,252,.07), transparent 70%);
+  background:radial-gradient(200px 110px at 50% 0%, rgba(30,46,92,.07), transparent 70%);
 }
 .mm-empty-planet{font-size:30px; line-height:1;}
 
@@ -472,7 +472,7 @@ body.mm-open{overflow:hidden;}
 }
 .mm-btn:active{transform:scale(.97);}
 .mm-btn:disabled{opacity:.38; pointer-events:none;}
-.mm-btn.mm-primary{background:linear-gradient(120deg,#7C5CFC 0%,#8F72FD 100%); color:#fff; border-color:transparent; box-shadow:0 8px 18px -10px rgba(124,92,252,.6);}
+.mm-btn.mm-primary{background:linear-gradient(120deg,#1E2E5C 0%,#2F4A8A 100%); color:#fff; border-color:transparent; box-shadow:0 8px 18px -10px rgba(30,46,92,.6);}
 .mm-btn.mm-back{width:40px; padding:0; font-size:18px;}
 .mm-btn.mm-danger{color:#C6553D; border-color:#F1CFC7; background:#FBEAE4;}
 .mm-btn.mm-danger-solid{background:#C6553D; color:#fff; border-color:transparent;}
@@ -494,20 +494,20 @@ body.mm-open{overflow:hidden;}
 }
 .mm-text{pointer-events:none; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;}
 /* الفكرة الرئيسية: كوكب واضح بحلقة مدارية خلفه */
-.mm-rootnode{width:132px; height:132px; border-radius:50%; padding:16px; isolation:isolate; font-weight:800; color:#fff; box-shadow:0 18px 38px -14px rgba(124,92,252,.65);}
+.mm-rootnode{width:132px; height:132px; border-radius:50%; padding:16px; isolation:isolate; font-weight:800; color:#fff; box-shadow:0 18px 38px -14px rgba(30,46,92,.65);}
 .mm-rootnode .mm-text{-webkit-line-clamp:5;}
-.mm-rootnode::after{content:""; position:absolute; top:0; right:0; bottom:0; left:0; border-radius:50%; z-index:-1; pointer-events:none; background:radial-gradient(circle at 32% 26%, #B9A2FF 0%, #7C5CFC 58%, #5B3FD8 100%);}
+.mm-rootnode::after{content:""; position:absolute; top:0; right:0; bottom:0; left:0; border-radius:50%; z-index:-1; pointer-events:none; background:radial-gradient(circle at 32% 26%, #B9A2FF 0%, #1E2E5C 58%, #1E2E5C 100%);}
 .mm-rootnode::before{content:""; position:absolute; left:50%; top:50%; width:156%; height:34%; z-index:-2; pointer-events:none; transform:translate(-50%,-50%) rotate(-14deg); border:2px solid rgba(101,199,255,.55); border-radius:50%;}
 /* الفروع: بطاقات أنيقة بلون فرعها */
-.mm-l1{width:150px; border-radius:16px; background:var(--s,#EFE8FF); border:1.6px solid var(--c,#7C5CFC); font-weight:700; box-shadow:0 8px 18px -12px rgba(23,37,84,.4);}
-.mm-l2{width:140px; border-radius:14px; background:#fff; border:1.4px solid var(--c,#7C5CFC); font-weight:500; box-shadow:0 6px 14px -10px rgba(23,37,84,.3);}
-.mm-node.selected{box-shadow:0 0 0 3px rgba(124,92,252,.38), 0 10px 22px -12px rgba(23,37,84,.45);}
-.mm-rootnode.selected{box-shadow:0 0 0 4px rgba(124,92,252,.35), 0 18px 38px -14px rgba(124,92,252,.65);}
+.mm-l1{width:150px; border-radius:16px; background:var(--s,#E3F2F8); border:1.6px solid var(--c,#1E2E5C); font-weight:700; box-shadow:0 8px 18px -12px rgba(23,37,84,.4);}
+.mm-l2{width:140px; border-radius:14px; background:#fff; border:1.4px solid var(--c,#1E2E5C); font-weight:500; box-shadow:0 6px 14px -10px rgba(23,37,84,.3);}
+.mm-node.selected{box-shadow:0 0 0 3px rgba(30,46,92,.38), 0 10px 22px -12px rgba(23,37,84,.45);}
+.mm-rootnode.selected{box-shadow:0 0 0 4px rgba(30,46,92,.35), 0 18px 38px -14px rgba(30,46,92,.65);}
 
 .mm-editbox{
   position:absolute; z-index:5; height:44px; padding:0 12px; text-align:center; direction:rtl;
   font-family:inherit; font-size:16px; font-weight:700; color:#172033;
-  border:2px solid #7C5CFC; border-radius:14px; background:#fff; box-shadow:0 12px 28px -12px rgba(124,92,252,.55); outline:none;
+  border:2px solid #1E2E5C; border-radius:14px; background:#fff; box-shadow:0 12px 28px -12px rgba(30,46,92,.55); outline:none;
 }
 .mm-hint{position:absolute; left:16px; right:16px; bottom:14px; text-align:center; font-size:12.5px; line-height:1.7; color:#7B8190; pointer-events:none;}
 

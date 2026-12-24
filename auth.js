@@ -509,7 +509,7 @@ const LEGACY_W = 300, LEGACY_H = 260;
 function renderShapesMap(shapes){
   if(!shapes || !shapes.length) return '';
   const items = shapes.map(s => `
-    <div class="map-shape map-shape-${s.type === 'circle' ? 'circle' : 'rect'}" style="left:${(Number(s.x)/LEGACY_W*100)}%; top:${(Number(s.y)/LEGACY_H*100)}%; background:${/^#[0-9a-fA-F]{3,8}$/.test(s.color) ? s.color : '#7C5CFC'};">
+    <div class="map-shape map-shape-${s.type === 'circle' ? 'circle' : 'rect'}" style="left:${(Number(s.x)/LEGACY_W*100)}%; top:${(Number(s.y)/LEGACY_H*100)}%; background:${/^#[0-9a-fA-F]{3,8}$/.test(s.color) ? s.color : '#1E2E5C'};">
       <div class="shape-text">${mmEsc(s.text || '')}</div>
     </div>`).join('');
   return `<div class="map-canvas map-canvas-view">${items}</div>`;

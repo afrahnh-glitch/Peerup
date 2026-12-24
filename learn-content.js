@@ -26,7 +26,7 @@ export const PASS_SCORE = 80;   // نسبة الإتقان
    (نموذج أ)» ومفتاح إجابته. لا يُضاف أي سؤال من خارجه.
    كل سؤال: src = رقمه في الاختبار.
    ================================================================== */
-const mini = (path) => `<svg viewBox="0 0 90 62" width="90" height="62" aria-hidden="true"><path d="M10 6V54H84" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".6"/><path d="${path}" fill="none" stroke="#7C5CFC" stroke-width="3" stroke-linecap="round"/><text x="46" y="61" font-size="7" text-anchor="middle" fill="currentColor">درجة الحرارة</text><text x="4" y="30" font-size="6.5" fill="currentColor" transform="rotate(-90 4 30)" text-anchor="middle">متوسط الطاقة</text></svg>`;
+const mini = (path) => `<svg viewBox="0 0 90 62" width="90" height="62" aria-hidden="true"><path d="M10 6V54H84" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".6"/><path d="${path}" fill="none" stroke="#1E2E5C" stroke-width="3" stroke-linecap="round"/><text x="46" y="61" font-size="7" text-anchor="middle" fill="currentColor">درجة الحرارة</text><text x="4" y="30" font-size="6.5" fill="currentColor" transform="rotate(-90 4 30)" text-anchor="middle">متوسط الطاقة</text></svg>`;
 const Q = (src, q, options, answer, why, extra) => Object.assign({id: 't' + src, src, type: 'mcq', badge: 'اختبار تحصيلي · س' + src, q, options, answer, why}, extra || {});
 export const BANK = [
   Q(1, 'أيّ مما يلي لا يعتمد على عدد جزيئات المادة:', ['درجة الحرارة', 'الطاقة الحرارية', 'كمية الحرارة', 'جميع ما سبق'], 0, 'درجة الحرارة تعتمد على متوسط الطاقة الحركية للجزيئات فقط، أما الطاقة الحرارية وكمية الحرارة فتزداد بزيادة عدد الجزيئات.'),

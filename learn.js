@@ -88,7 +88,7 @@ function confetti(){
   cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99';
   const W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
   document.body.appendChild(cv);
-  const ctx = cv.getContext('2d'), cols = ['#7C5CFC', '#ffb347', '#3ddc97', '#ff6b4a', '#4aa3ff', '#ec4899'];
+  const ctx = cv.getContext('2d'), cols = ['#2F4A8A', '#ffb347', '#3ddc97', '#ff6b4a', '#4aa3ff', '#ec4899'];
   const ps = Array.from({length: 70}, () => ({x: W / 2 + (Math.random() - .5) * 80, y: H * .55, vx: (Math.random() - .5) * 11, vy: -Math.random() * 13 - 4, s: 5 + Math.random() * 5, c: cols[(Math.random() * cols.length) | 0], r: Math.random() * 6}));
   const t0 = performance.now();
   (function f(t){
@@ -100,9 +100,9 @@ function confetti(){
 
 /* ألوان كل خطوة */
 const ACC = {
-  intro: ['#7C5CFC', '#4aa3ff', 'book'], explore: ['#14b8a6', '#4aa3ff', 'flask'],
-  s1: ['#ff6b4a', '#ffb347', 'flame'], s2: ['#f59e0b', '#ef4444', 'therm'], s3: ['#22c55e', '#14b8a6', 'cog'], s4: ['#ec4899', '#7C5CFC', 'shuffle'],
-  game: ['#ff8a3d', '#ff5c6c', 'bolt'], final: ['#7C5CFC', '#ec4899', 'target'], share: ['#4aa3ff', '#7C5CFC', 'users'],
+  intro: ['#2F4A8A', '#4aa3ff', 'book'], explore: ['#14b8a6', '#4aa3ff', 'flask'],
+  s1: ['#ff6b4a', '#ffb347', 'flame'], s2: ['#f59e0b', '#ef4444', 'therm'], s3: ['#22c55e', '#14b8a6', 'cog'], s4: ['#ec4899', '#2F4A8A', 'shuffle'],
+  game: ['#ff8a3d', '#ff5c6c', 'bolt'], final: ['#2F4A8A', '#ec4899', 'target'], share: ['#4aa3ff', '#2F4A8A', 'users'],
 };
 function setAccent(id){
   const a = ACC[id] || ACC.intro;
@@ -138,14 +138,14 @@ function curveSvg(interactive){
   const zone = (a, b, c) => `<rect x="${cx(a).toFixed(1)}" y="${CV.y1}" width="${(cx(b) - cx(a)).toFixed(1)}" height="${CV.y0 - CV.y1}" fill="${c}"/>`;
   const lab = (E, T, t, fill) => `<text x="${cx(E).toFixed(1)}" y="${cy(T).toFixed(1)}" font-size="9" text-anchor="middle" fill="${fill || 'currentColor'}" font-weight="700">${t}</text>`;
   return `<svg class="lr-curve" viewBox="0 0 340 214" role="img" aria-label="منحنى التسخين: الطاقة المضافة ودرجة الحرارة">
-    ${zone(0, 61.7, 'rgba(74,163,255,.16)')}${zone(61.7, 395.7, 'rgba(20,184,166,.16)')}${zone(395.7, 813.7, 'rgba(124,92,252,.12)')}${zone(813.7, 3073, 'rgba(255,179,71,.2)')}${zone(3073, 3300, 'rgba(255,92,108,.14)')}
+    ${zone(0, 61.7, 'rgba(74,163,255,.16)')}${zone(61.7, 395.7, 'rgba(20,184,166,.16)')}${zone(395.7, 813.7, 'rgba(47,74,138,.12)')}${zone(813.7, 3073, 'rgba(255,179,71,.2)')}${zone(3073, 3300, 'rgba(255,92,108,.14)')}
     <line x1="${CV.x0}" y1="${CV.y0}" x2="${CV.x1}" y2="${CV.y0}" stroke="currentColor" opacity=".45"/><line x1="${CV.x0}" y1="${CV.y1}" x2="${CV.x0}" y2="${CV.y0}" stroke="currentColor" opacity=".45"/>
     <line x1="${CV.x0}" y1="${cy(273).toFixed(1)}" x2="${CV.x1}" y2="${cy(273).toFixed(1)}" stroke="currentColor" opacity=".18" stroke-dasharray="3 3"/>
     <line x1="${CV.x0}" y1="${cy(373).toFixed(1)}" x2="${CV.x1}" y2="${cy(373).toFixed(1)}" stroke="currentColor" opacity=".18" stroke-dasharray="3 3"/>
     <text x="${CV.x0 - 4}" y="${cy(273) + 3}" font-size="8" text-anchor="end" fill="currentColor" opacity=".7">273</text>
     <text x="${CV.x0 - 4}" y="${cy(373) + 3}" font-size="8" text-anchor="end" fill="currentColor" opacity=".7">373</text>
     <path id="lr-curve-path" d="${d}" fill="none" stroke="url(#lrg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0"/>
-    <defs><linearGradient id="lrg" x1="0" x2="1"><stop offset="0" stop-color="#4aa3ff"/><stop offset=".5" stop-color="#7C5CFC"/><stop offset="1" stop-color="#ff6b4a"/></linearGradient></defs>
+    <defs><linearGradient id="lrg" x1="0" x2="1"><stop offset="0" stop-color="#4aa3ff"/><stop offset=".5" stop-color="#2F4A8A"/><stop offset="1" stop-color="#ff6b4a"/></linearGradient></defs>
     ${lab(30, 262, 'جليد', '#2b7de0')}${lab(228, 285, 'جليد + ماء', '#0f9d8e')}${lab(605, 340, 'ماء', '#6b4ce0')}${lab(1943, 385, 'ماء + بخار', '#c97d00')}${lab(3190, 440, 'بخار', '#e0394b')}
     <text x="${(CV.x0 + CV.x1) / 2}" y="206" font-size="9" text-anchor="middle" fill="currentColor" opacity=".7">الطاقة المضافة إلى 1 g (J)</text>
     <text x="9" y="${(CV.y0 + CV.y1) / 2}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".7" transform="rotate(-90 9 ${(CV.y0 + CV.y1) / 2})">درجة الحرارة (K)</text>
@@ -1014,7 +1014,7 @@ function startSim(){
     const speed = 70 * Math.sqrt(sim.T / 300);            // متوسط الطاقة الحركية ∝ T  ⇒  v ∝ √T
     const hue = 215 - (sim.T - 100) / 400 * 195;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = 'rgba(124,92,252,.07)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(47,74,138,.07)'; ctx.fillRect(0, 0, W, H);
     for(let i = 0; i < n; i++){
       const p = sim.parts[i];
       p.x += Math.cos(p.a) * speed * dt; p.y += Math.sin(p.a) * speed * dt;
@@ -1508,7 +1508,7 @@ function tCols(){
     const bs = bossOf(u); if(bs) cols.push({id: bs.id, short: 'إتقان', title: 'محطة الإتقان · ' + u.title, theme: u.theme[1], boss: true, unit: u});
   });
   cols.unshift({id: 'diag', short: 'تشخيص', title: 'الاختبار التشخيصي', theme: '#64748b', diag: true});
-  cols.push({id: 'final', short: 'نهائي', title: 'التدريب على الاختبار النهائي', theme: '#0F7B5F'});
+  cols.push({id: 'final', short: 'نهائي', title: 'التدريب على الاختبار النهائي', theme: '#0F4C5C'});
   return cols;
 }
 function qLookup(id){ for(const u of UNITS){ const q = (u.bank || []).find(x => x.id === id); if(q) return {q, unit: u}; } return null; }
@@ -2018,7 +2018,7 @@ function exploreGravityHtml(ex){
   <div class="lr-sim">
     <svg class="lr-escene" viewBox="0 0 300 120" aria-hidden="true">
       <line id="lg-l" x1="40" y1="60" x2="160" y2="60" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" opacity=".5"/>
-      <circle id="lg-a" cx="40" cy="60" r="14" fill="#7c5cfc" stroke="#4c1d95" stroke-width="1.6"/>
+      <circle id="lg-a" cx="40" cy="60" r="14" fill="#2F4A8A" stroke="#4c1d95" stroke-width="1.6"/>
       <circle id="lg-b" cx="160" cy="60" r="14" fill="#22d3ee" stroke="#0e7490" stroke-width="1.6"/>
       <path id="lg-fa" d="" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" fill="none"/><path id="lg-fb" d="" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" fill="none"/>
     </svg>
@@ -2060,7 +2060,7 @@ function exploreRotationHtml(ex){
     <ol class="lr-list num">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
   <div class="lr-sim">
     <svg class="lr-escene" viewBox="0 0 300 200" aria-hidden="true">
-      <circle cx="150" cy="100" r="86" fill="rgba(124,92,252,.10)" stroke="currentColor" stroke-width="1.6" opacity=".8"/>
+      <circle cx="150" cy="100" r="86" fill="rgba(47,74,138,.10)" stroke="currentColor" stroke-width="1.6" opacity=".8"/>
       <g id="lw-rot" style="transform-origin:150px 100px;transform-box:view-box">
         <line x1="150" y1="100" x2="236" y2="100" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5"/>
         <circle id="lw-a" cx="190" cy="100" r="7" fill="#f59e0b" stroke="#b45309" stroke-width="1.6"/>
@@ -2111,7 +2111,7 @@ function exploreTorqueHtml(ex){
       <circle cx="40" cy="115" r="9" fill="#475569"/><circle cx="40" cy="115" r="3" fill="#fff"/>
       <path id="lt-f" d="" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" fill="none"/>
       <circle id="lt-p" cx="150" cy="115" r="4.5" fill="#ef4444"/>
-      <path id="lt-ang" d="" stroke="#7c5cfc" stroke-width="2" fill="none"/>
+      <path id="lt-ang" d="" stroke="#2F4A8A" stroke-width="2" fill="none"/>
     </svg>
     <div class="lr-readout"><div><small>F</small><b id="lt-fv">—</b></div><div><small>r</small><b id="lt-rv">—</b></div><div><small>θ</small><b id="lt-av">—</b></div><div class="wide"><small>العزم τ = F r sin θ</small><b id="lt-t">—</b></div></div>
     <div class="lr-bars"><div class="lr-barrow"><span>τ</span><div class="lr-bar big alt"><i id="lt-bar" style="width:10%"></i></div></div></div>
@@ -2186,7 +2186,7 @@ function exploreMachineHtml(ex){
     <ol class="lr-list num">${ex.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
   <div class="lr-sim">
     <svg class="lr-escene" viewBox="0 0 300 150" aria-hidden="true">
-      <polygon points="40,125 260,125 260,60" fill="#cbd5e1"/><rect id="lm-box" x="150" y="80" width="34" height="24" rx="4" fill="#7c5cfc" transform="rotate(-15 167 92)"/>
+      <polygon points="40,125 260,125 260,60" fill="#cbd5e1"/><rect id="lm-box" x="150" y="80" width="34" height="24" rx="4" fill="#2F4A8A" transform="rotate(-15 167 92)"/>
     </svg>
     <div class="lr-readout"><div><small>الشغل المبذول W<sub>i</sub></small><b id="lm-wi">—</b></div><div><small>الشغل الناتج W<sub>o</sub></small><b id="lm-wo">—</b></div><div class="wide"><small>الفائدة الميكانيكية MA = IMA × الكفاءة</small><b id="lm-ma">—</b></div></div>
     <div class="lr-bars"><div class="lr-barrow"><span>W<sub>o</sub></span><div class="lr-bar big alt"><i id="lm-bar" style="width:10%"></i></div></div></div>
@@ -2219,7 +2219,7 @@ function exploreImpulseHtml(ex){
   <div class="lr-sim">
     <svg class="lr-escene" viewBox="0 0 300 150" aria-hidden="true">
       <line x1="20" y1="120" x2="280" y2="120" stroke="currentColor" stroke-width="1.5" opacity=".5"/>
-      <rect id="li-car" x="40" y="86" width="70" height="30" rx="8" fill="#7c5cfc"/><circle cx="58" cy="118" r="7" fill="#334155"/><circle cx="94" cy="118" r="7" fill="#334155"/>
+      <rect id="li-car" x="40" y="86" width="70" height="30" rx="8" fill="#2F4A8A"/><circle cx="58" cy="118" r="7" fill="#334155"/><circle cx="94" cy="118" r="7" fill="#334155"/>
       <rect id="li-wall" x="226" y="50" width="26" height="70" rx="4" fill="#64748b"/>
       <path id="li-f" d="" stroke="#ef4444" stroke-width="5" stroke-linecap="round" fill="none"/>
     </svg>
@@ -2253,7 +2253,7 @@ function exploreRecoilHtml(ex){
   <div class="lr-sim">
     <svg class="lr-escene" viewBox="0 0 300 130" aria-hidden="true">
       <rect x="10" y="100" width="280" height="8" rx="4" fill="#bae6fd"/>
-      <g id="lc-a"><circle cx="110" cy="52" r="12" fill="#7c5cfc"/><rect x="100" y="64" width="20" height="30" rx="6" fill="#7c5cfc"/></g>
+      <g id="lc-a"><circle cx="110" cy="52" r="12" fill="#2F4A8A"/><rect x="100" y="64" width="20" height="30" rx="6" fill="#2F4A8A"/></g>
       <g id="lc-b"><circle cx="190" cy="48" r="16" fill="#f59e0b"/><rect x="176" y="64" width="28" height="30" rx="7" fill="#f59e0b"/></g>
       <path id="lc-fa" d="" stroke="#ef4444" stroke-width="4" stroke-linecap="round" fill="none"/><path id="lc-fb" d="" stroke="#22c55e" stroke-width="4" stroke-linecap="round" fill="none"/>
     </svg>
@@ -2291,7 +2291,7 @@ function exploreStabilityHtml(ex){
     <svg class="lr-escene" viewBox="0 0 300 210" aria-hidden="true">
       <rect x="0" y="176" width="300" height="34" fill="rgba(34,197,94,.25)"/><line x1="0" y1="176" x2="300" y2="176" stroke="currentColor" stroke-width="1.5" opacity=".6"/>
       <g id="ls-box" style="transition:transform .35s cubic-bezier(.34,1.56,.64,1)">
-        <rect id="ls-r" x="150" y="76" width="70" height="100" rx="3" fill="#a78bfa" stroke="#5b21b6" stroke-width="2"/>
+        <rect id="ls-r" x="150" y="76" width="70" height="100" rx="3" fill="#9DB8F2" stroke="#1E2E5C" stroke-width="2"/>
         <circle id="ls-cm" cx="185" cy="126" r="5.5" fill="#fff" stroke="#ef4444" stroke-width="2.4"/>
       </g>
       <line id="ls-v" x1="185" y1="126" x2="185" y2="176" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="4 4"/>
