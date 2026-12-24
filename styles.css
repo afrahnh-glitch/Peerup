@@ -1520,6 +1520,21 @@ body.guest-on .mp-wh{top:36px}
 .hm-by{display:flex;flex-direction:column;gap:2px;margin:0 0 clamp(18px,4vh,36px);padding-inline-start:12px;border-inline-start:4px solid var(--ye);opacity:1}
 .hm-by b{font-weight:800;font-size:clamp(18px,5vw,26px);color:var(--ye)}
 .hm-by span{font-weight:700;font-size:clamp(14px,3.8vw,19px);color:#fff}
+
+/* ===== الشاشة الأولى (.s1): توازن المساحة + عمق خفيف ===== */
+.s1{justify-content:center;gap:0;min-height:min(calc(100svh - 56px),760px);padding-top:clamp(28px,6vh,56px);padding-bottom:clamp(64px,11vh,96px)}
+/* مدار رفيع وحلقة شفافة تكسر الفراغ الكحلي بهدوء (CSS فقط) */
+.s1{isolation:isolate}
+.s1::before,.s1::after{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:-1}
+.s1::before{width:min(150vw,980px);aspect-ratio:1;inset-inline-end:max(-62vw,-420px);top:max(-46vw,-300px);border:1.5px solid rgba(255,255,255,.07)}
+.s1::after{width:min(96vw,620px);aspect-ratio:1;inset-inline-start:max(-40vw,-260px);bottom:max(-48vw,-320px);border:1px solid rgba(244,196,78,.08);box-shadow:inset 0 0 0 26px rgba(255,255,255,.025)}
+/* اسم المعلمة: أهدأ حتى يبقى العنوان نقطة التركيز الأولى */
+.s1 .hm-by{margin:0 0 clamp(14px,3vh,26px);border-inline-start:2px solid rgba(244,196,78,.6);padding-inline-start:10px}
+.s1 .hm-by b{color:rgba(255,255,255,.78);font-size:clamp(15px,4.2vw,22px)}
+.s1 .hm-by span{color:rgba(255,255,255,.78);font-size:clamp(12.5px,3.4vw,17px);font-weight:600}
+/* علامة الاقتباس بنفس أصفر «لحالك» والنقطة، وأقرب للسطر */
+.s1 .hm-qs{gap:4px;margin-bottom:clamp(12px,2.6vh,28px)}
+.s1 .hm-qs svg{fill:var(--ye)}
 .fx-img{display:block;max-width:100%;max-height:300px;width:auto;height:auto;margin:0 auto;border-radius:12px;background:#fff}
 
 /* ==================================================================
