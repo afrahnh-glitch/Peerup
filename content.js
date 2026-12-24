@@ -436,10 +436,41 @@ export async function fetchChallenge(db){
   const snap = await getDoc(doc(db, 'challenge', 'current'));
   return snap.exists() ? snap.data() : null;
 }
-export async function setChallenge(db, text, lessonId){
-  await setDoc(doc(db, 'challenge', 'current'), {
-    text: String(text).trim().slice(0, 200), lessonId: lessonId ? String(lessonId) : null, updatedAt: serverTimestamp(),
-  });
+// الحفظ له حالتان:
+//  - تعديل (الافتراضي): يتغيّر النص ويبقى نفس التحدي بنفس المفتاح، فتبقى إجاباته معه.
+//  - تحدٍّ جديد (asNew): يُحفظ التحدي السابق بنصه في سجل history داخل نفس المستند،
+//    ويبدأ التحدي الجديد بمفتاح جديد وقائمة إجابات نظيفة.
+// السجل داخل challenge/current نفسه حتى لا نحتاج أي صلاحية جديدة في قواعد الأمان.
+function challengeHistoryOf(ch){ return Array.isArray(ch && ch.history) ? ch.history.slice(0, 200) : []; }
+export async function setChallenge(db, text, lessonId, {asNew = false} = {}){
+  const ref = doc(db, 'challenge', 'current');
+  const snap = await getDoc(ref);
+  const cur = snap.exists() ? snap.data() : null;
+  const curKey = challengeKeyOf(cur);
+  const clean = {text: String(text).trim().slice(0, 200), lessonId: lessonId ? String(lessonId) : null};
+  let history = challengeHistoryOf(cur);
+  if(cur && curKey && !asNew){
+    await setDoc(ref, {...clean, key: curKey, alsoKeys: challengeAlsoKeysOf(cur), history, updatedAt: serverTimestamp()});
+    return;
+  }
+  if(cur && curKey && cur.text){
+    history = [{key: curKey, alsoKeys: challengeAlsoKeysOf(cur), text: String(cur.text).slice(0, 200), endedAtMs: Date.now()}, ...history].slice(0, 200);
+  }
+  await setDoc(ref, {...clean, key: String(Date.now()), alsoKeys: [], history, updatedAt: serverTimestamp()});
+}
+// دمج مجموعة إجابات منفصلة (بمفتاح قديم) مع التحدي الحالي: تصبح هي مفتاحه الأساسي،
+// ويبقى مفتاحه السابق ضمن alsoKeys حتى لا تضيع أي إجابة أُرسلت بعد التعديل.
+export async function mergeIntoCurrentChallenge(db, oldKey){
+  const ref = doc(db, 'challenge', 'current');
+  const snap = await getDoc(ref);
+  if(!snap.exists()) throw new Error('no-challenge');
+  const cur = snap.data();
+  const curKey = challengeKeyOf(cur);
+  const keys = new Set([curKey, ...challengeAlsoKeysOf(cur)].filter(Boolean));
+  keys.delete(String(oldKey));
+  const history = challengeHistoryOf(cur).filter(h => String(h.key) !== String(oldKey));
+  await setDoc(ref, {text: cur.text || '', lessonId: cur.lessonId || null, key: String(oldKey),
+    alsoKeys: [...keys].slice(0, 9), history, updatedAt: serverTimestamp()});
 }
 
 // آمن للمعلمة فقط: قاعدة الأمان تسمح لها بقراءة كل المشاركات بفضل
@@ -612,8 +643,17 @@ export async function computeWeeklyHighlights(db){
 
 // مفتاح التحدي الحالي = وقت نشره؛ كل إجابات تحدٍّ معيّن تحمله، فلما تنشر المعلمة
 // تحدي جديد تبدأ قائمة إجابات نظيفة للتحدي الجديد.
+// المفتاح محفوظ في الحقل key (من الآن)، وللتحديات القديمة نرجع لوقت آخر حفظ.
 export function challengeKeyOf(ch){
+  if(ch && ch.key) return String(ch.key);
   return (ch && ch.updatedAt && ch.updatedAt.toMillis) ? String(ch.updatedAt.toMillis()) : null;
+}
+export function challengeAlsoKeysOf(ch){
+  return Array.isArray(ch && ch.alsoKeys) ? ch.alsoKeys.map(String).filter(Boolean) : [];
+}
+// قائمة التحديات السابقة المحفوظة بنصها (الأحدث أولًا).
+export function challengeHistoryList(ch){
+  return Array.isArray(ch && ch.history) ? ch.history.filter(h => h && h.key) : [];
 }
 // إجابات التحدي المعتمدة فقط. نجمع طريقتين لأن بعض الإجابات قد تفقد وسم التحدي:
 //  1) الوسم challengeKey (الطريقة الأساسية)
@@ -623,10 +663,11 @@ export function challengeKeyOf(ch){
 // فقط ومتوافقان مع قاعدة posts.
 export async function fetchChallengeAnswers(db, ch){
   const key = challengeKeyOf(ch);
-  const startMs = key ? Number(key) : 0;
   if(!key) return [];
+  const keys = [key, ...challengeAlsoKeysOf(ch)].slice(0, 10);
+  const startMs = Math.min(...keys.map(Number).filter(n => !isNaN(n)));
   const byKey = getDocs(query(collection(db, 'posts'),
-    where('challengeKey', '==', key), where('status', '==', 'approved')));
+    where('challengeKey', 'in', keys), where('status', '==', 'approved')));
   const byTitle = getDocs(query(collection(db, 'posts'),
     where('title', 'in', ['تحدي الأسبوع', '🔥 تحدي اليوم']), where('status', '==', 'approved')));
   const [a, b] = await Promise.all([byKey, byTitle]);

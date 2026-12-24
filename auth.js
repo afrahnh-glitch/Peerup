@@ -17,7 +17,7 @@ import {
   createAnswer, fetchAnswersForQuestion,
   fetchPendingPosts, approvePost, rejectPost, deletePost,
   attachLikeInfo, likePost, computeStudentPoints, fetchLeaderboard,
-  fetchChallenge, setChallenge, challengeKeyOf, fetchChallengeAnswers, computeTeacherStats, SECTIONS, setSection, computeWeeklyHighlights,
+  fetchChallenge, setChallenge, challengeKeyOf, challengeAlsoKeysOf, challengeHistoryList, mergeIntoCurrentChallenge, fetchChallengeAnswers, computeTeacherStats, SECTIONS, setSection, computeWeeklyHighlights,
   attachBookmarkInfo, addBookmark, removeBookmark, fetchBookmarkedPosts,
   fetchAllApprovedPosts, fetchAllChallengeAnswers, isChallengePost, deletePostRelated, deletePostDoc, invalidateActivityCache,
   setAvatar, attachAvatarInfo, fetchAvatarsFor,
@@ -65,6 +65,8 @@ const ICONS = {
   rocket: '<path d="M12 3c3.5 1.8 5.5 5.2 5.5 9v3.5h-11V12c0-3.8 2-7.2 5.5-9Z"/><circle cx="12" cy="10" r="1.7"/><path d="M6.5 13.5 4 16.5v2.5l3.5-1.5M17.5 13.5l2.5 3v2.5l-3.5-1.5"/><path d="M10.5 18.5 12 21l1.5-2.5"/>',
   chat: '<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4.5 3.5V16H6a2 2 0 0 1-2-2V6Z"/>',
   teacher: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5 2.5 9Z"/><path d="M6.5 11.3V16c0 1.4 2.5 2.7 5.5 2.7s5.5-1.3 5.5-2.7v-4.7"/><path d="M21.5 9v5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   checkcircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16.3 9.5"/>',
 };
 function icon(name, size = 20){
@@ -830,7 +832,7 @@ async function handleToggleBookmark(postId){
     showToast('صار خطأ، حاولي مرة أخرى.');
   }
 }
-async function openChallengeAnswers(){
+async function openChallengeAnswers(replace = false){
   setState({loading:true});
   const [cur, all] = await Promise.all([
     fetchChallengeAnswers(db, state.challenge).catch(() => []),
@@ -846,6 +848,7 @@ async function openChallengeAnswers(){
   const posts = cur.map(p => byId.get(p.id) || p);
   prev = prev.map(p => byId.get(p.id) || p);
   setState({loading:false});
+  if(replace){ setState({view: 'challengeAnswers', posts, prevChallengePosts: prev}); return; }
   navigate('challengeAnswers', {posts, prevChallengePosts: prev});
 }
 async function openSavedPosts(){
@@ -1065,16 +1068,33 @@ async function handleSubmitLandingComment(){
   }
 }
 
-async function handleSetChallenge(text, lessonId){
+async function handleSetChallenge(text, lessonId, asNew = false){
+  const hadOne = !!(state.challenge && state.challenge.text);
+  if(hadOne && asNew && !window.confirm('بيبدأ تحدٍّ جديد بقائمة إجابات جديدة، وينتقل التحدي الحالي بإجاباته إلى «التحديات السابقة». متأكدة؟')) return;
   setState({loading:true});
   try{
-    await setChallenge(db, text, lessonId);
+    await setChallenge(db, text, lessonId, {asNew});
     const fresh = await fetchChallenge(db).catch(() => null);
     setState({loading:false, challenge: fresh || {text, lessonId: lessonId || null}});
-    showToast('تحدي الأسبوع صار منشور للطالبات');
+    showToast(hadOne && !asNew ? 'تم حفظ التعديل — نفس التحدي وإجاباته باقية' : 'تحدي الأسبوع صار منشور للطالبات');
   }catch(err){
     setState({loading:false});
     showToast('صار خطأ أثناء نشر التحدي. تأكدي إنك مسجّلة كمعلمة.');
+  }
+}
+async function handleMergeChallenge(oldKey){
+  if(!oldKey) return;
+  if(!window.confirm('تعتبرين هذه الإجابات تابعة للتحدي الحالي؟ بتظهر تحت التحدي الحالي بنصه الحالي.')) return;
+  setState({loading:true});
+  try{
+    await mergeIntoCurrentChallenge(db, oldKey);
+    const fresh = await fetchChallenge(db).catch(() => null);
+    setState({loading:false, challenge: fresh || state.challenge});
+    showToast('تم الدمج — الإجابات صارت تحت التحدي الحالي');
+    openChallengeAnswers(true);
+  }catch(err){
+    setState({loading:false});
+    showToast('صار خطأ أثناء الدمج. تأكدي إنك مسجّلة كمعلمة.');
   }
 }
 async function openTeacherStats(){
@@ -2113,19 +2133,47 @@ function viewStudentProfile(){
 function viewChallengeAnswers(){
   const posts = state.posts || [];
   const prev = state.prevChallengePosts || [];
+  const ch = state.challenge || {};
+  const isT = !!(state.profile && state.profile.role === 'teacher');
+  // كل مفتاح (ومفاتيحه المدمجة) يرجع لتحدٍّ واحد في السجل.
+  const hist = challengeHistoryList(ch);
+  const owner = new Map();
+  hist.forEach(h => { owner.set(String(h.key), h); (h.alsoKeys || []).forEach(k => owner.set(String(k), h)); });
   const groups = new Map();
-  prev.forEach(p => { const k = p.challengeKey || 'old'; if(!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
-  const gTitle = (k) => k === 'old' ? 'تحديات أقدم' : 'تحدٍّ سابق · ' + new Date(Number(k)).toLocaleDateString('ar-SA', {day:'numeric', month:'long'});
+  prev.forEach(p => {
+    const raw = p.challengeKey ? String(p.challengeKey) : 'old';
+    const h = owner.get(raw);
+    const k = h ? String(h.key) : raw;
+    if(!groups.has(k)) groups.set(k, {h: h || null, posts: []});
+    groups.get(k).posts.push(p);
+  });
+  hist.forEach(h => { if(!groups.has(String(h.key))) groups.set(String(h.key), {h, posts: []}); });
+  const ordered = [...groups.entries()].sort((a, b) => (b[0] === 'old' ? -1 : Number(b[0])) - (a[0] === 'old' ? -1 : Number(a[0])));
+  const dateOf = (ms) => new Date(Number(ms)).toLocaleDateString('ar-SA', {day:'numeric', month:'long', year:'numeric'});
+  const pastCard = ([k, g]) => {
+    const n = g.posts.length;
+    const title = g.h && g.h.text ? mmEsc(g.h.text) : (k === 'old' ? 'تحديات أقدم' : 'تحدٍّ سابق');
+    const meta = k === 'old' ? '' : 'بدأ ' + dateOf(k);
+    return `
+    <details class="past-ch">
+      <summary><span class="pc-ic">${icon('flame',16)}</span><span class="pc-t"><b>${title}</b><small>${meta}${meta ? ' · ' : ''}${n ? 'الإجابات المعتمدة: ' + n : 'لا توجد إجابات معتمدة'}</small></span><span class="pc-chev">${icon('chevron-down',16)}</span></summary>
+      <div class="pc-body">
+        ${isT && k !== 'old' && ch.text ? `<button type="button" class="btn btn-outline pc-merge" data-action="merge-challenge" data-key="${mmEsc(k)}">${icon('refresh',15)} هذا نفس التحدي الحالي</button>` : ''}
+        ${n ? g.posts.map(postCard).join('') : '<div class="hint">لا توجد إجابات معتمدة لهذا التحدي.</div>'}
+      </div>
+    </details>`;
+  };
   return `
   <div class="content-app">
     ${pageHead('إجابات التحدي', 'منفصلة عن شروحات الدروس')}
     <div class="section-title">${icon('flame',18)}<span>تحدي الأسبوع الحالي</span></div>
-    ${state.challenge && state.challenge.text ? `<div class="challenge-banner">${mmEsc(state.challenge.text)}</div>` : ''}
+    ${ch.text ? `<div class="challenge-banner">${mmEsc(ch.text)}</div>` : ''}
     ${posts.length ? posts.map(postCard).join('') : `
       <div class="empty-state"><span class="emoji">${icon('inbox',30)}</span>لسه ما فيه إجابات معتمدة لهذا التحدي.</div>`}
-    ${[...groups.entries()].map(([k, arr]) => `
-      <div class="section-title" style="margin-top:22px;">${icon('flame',18)}<span>${gTitle(k)}</span></div>
-      ${arr.map(postCard).join('')}`).join('')}
+    ${ordered.length ? `
+      <div class="section-title" style="margin-top:26px;">${icon('clock',18)}<span>التحديات السابقة</span></div>
+      ${isT ? '<p class="hint">لو عدّلتِ نص التحدي وانفصلت إجاباته، افتحي المجموعة واضغطي «هذا نفس التحدي الحالي».</p>' : ''}
+      ${ordered.map(pastCard).join('')}` : ''}
   </div>`;
 }
 function viewSavedPosts(){
@@ -2180,7 +2228,11 @@ function viewTeacherHome(){
         ${(state.lessons || []).map(l => `<option value="${l.id}" ${state.challenge && state.challenge.lessonId === l.id ? 'selected' : ''}>${mmEsc(l.title)}</option>`).join('')}
       </select>
       <textarea id="challengeInput" placeholder="مثال: اشرحي في 60 ثانية: لماذا لا يسقط برج بيزا؟">${state.challenge && state.challenge.text ? mmEsc(state.challenge.text) : ''}</textarea>
-      <button type="submit" class="btn btn-primary" ${state.loading?'disabled':''}>${state.loading?'جارِ الحفظ...':(state.challenge && state.challenge.text ? icon('save',17)+' تحديث التحدي' : icon('plus',17)+' نشر تحدي الأسبوع')}</button>
+      <button type="submit" class="btn btn-primary" ${state.loading?'disabled':''}>${state.loading?'جارِ الحفظ...':(state.challenge && state.challenge.text ? icon('save',17)+' حفظ التعديل (نفس التحدي)' : icon('plus',17)+' نشر تحدي الأسبوع')}</button>
+      ${state.challenge && state.challenge.text ? `
+      <button type="button" class="btn btn-outline challenge-new-btn" data-action="publish-new-challenge" ${state.loading?'disabled':''}>${icon('plus',17)} نشر تحدٍّ جديد</button>
+      <p class="hint challenge-hint">«حفظ التعديل» يصحّح النص وتبقى الإجابات معه. «نشر تحدٍّ جديد» يبدأ قائمة إجابات جديدة وينقل الحالي إلى التحديات السابقة.</p>` : ''}
+      <button type="button" class="link-btn" data-action="nav-challenge-answers">${icon('flame',15)} إجابات التحدي والتحديات السابقة</button>
     </form>
 
     <div class="info-card">
@@ -2649,6 +2701,12 @@ document.addEventListener('click', (e) => {
     handleDeleteMyPost(el.dataset.id);
   } else if(action === 'nav-challenge-answers'){
     openChallengeAnswers();
+  } else if(action === 'publish-new-challenge'){
+    const t = (document.getElementById('challengeInput') || {}).value || '';
+    if(!t.trim()){ showToast('اكتبي نص التحدي قبل النشر'); return; }
+    handleSetChallenge(t.trim(), (document.getElementById('challengeLessonPick') || {}).value || '', true);
+  } else if(action === 'merge-challenge'){
+    handleMergeChallenge(el.dataset.key);
   } else if(action === 'pick-challenge-mode'){
     if(mediaRecorder && mediaRecorder.state !== 'inactive') stopRecording();
     challengeMode = (challengeMode === el.dataset.mode) ? null : el.dataset.mode;

@@ -1641,3 +1641,19 @@ body.guest-on .mp-wh{top:36px}
 @media (pointer:coarse){
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select{font-size:16px!important}
 }
+
+/* تحدي الأسبوع: تعديل/تحدٍّ جديد + التحديات السابقة */
+.btn-outline{background:var(--surface,#fff); color:var(--primary); border:1.5px solid var(--border); box-shadow:none;}
+.challenge-new-btn{margin-top:10px;}
+.challenge-hint{font-size:12.5px; color:var(--ink-soft); margin-top:8px; line-height:1.7;}
+.past-ch{background:var(--surface,#fff); border:1px solid var(--border); border-radius:16px; margin-top:10px; overflow:hidden;}
+.past-ch summary{list-style:none; display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer; min-height:56px;}
+.past-ch summary::-webkit-details-marker{display:none;}
+.pc-ic{width:32px; height:32px; flex:none; border-radius:10px; background:var(--spark-soft); color:var(--spark-ink); display:grid; place-items:center;}
+.pc-t{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+.pc-t b{font-size:14px; line-height:1.6; color:var(--ink);}
+.pc-t small{font-size:12px; color:var(--ink-soft);}
+.pc-chev{color:var(--ink-faint); transition:transform .2s; flex:none;}
+.past-ch[open] .pc-chev{transform:rotate(180deg);}
+.pc-body{padding:0 12px 12px; border-top:1px solid var(--border);}
+.pc-merge{margin:12px 0 4px; font-size:13.5px;}
