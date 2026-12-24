@@ -11,7 +11,7 @@
      الخلفية، ثم يظهر للطالبة شريط «يتوفر تحديث» وتختار متى تحدّث، فلا يضيع
      ما تكتبه بإعادة تحميل مفاجئة.
    ================================================================== */
-const CACHE_VERSION = 'peerup-cache-v39';
+const CACHE_VERSION = 'peerup-cache-v40';
 
 const PRECACHE_URLS = [
   './',
@@ -107,5 +107,7 @@ self.addEventListener('fetch', (event) => {
   // أي طلب خارج نطاق موقعنا (Firebase وغيره) يمشي للشبكة مباشرة بلا تدخل.
   if (url.origin !== self.location.origin) return;
   if (req.method !== 'GET') return;
+  // صفحة التقرير خارج تخزين المنصة: تُجلب من الشبكة دائمًا حتى يظهر آخر تعديل.
+  if (url.pathname.endsWith('/report.html')) return;
   event.respondWith(cacheFirst(req));
 });
