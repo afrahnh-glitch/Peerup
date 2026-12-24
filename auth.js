@@ -1327,6 +1327,7 @@ function viewLanding(){
       <span class="ln a rv">مو لازم تتعلمين</span>
       <span class="ln c rv"><span class="w">لحالك</span><b class="hm-dot"></b></span>
     </h1>
+    <div class="hm-cta rv"><button class="hm-btn hm-primary" data-action="nav-role-choice">${icon('rocket', 18)} ابدئي الآن</button></div>
     <div class="hm-scroll" aria-hidden="true"><span>اسحبي للأسفل</span><i></i></div>
   </section>
 

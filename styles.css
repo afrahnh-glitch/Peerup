@@ -1381,12 +1381,12 @@ body.guest-on .mp-wh{top:36px}
 .hm-act .hm-word{font-size:clamp(64px,21vw,220px)}
 .a2 .hm-word{color:var(--hm-ink)}.a3 .hm-word{color:#1E2E5C}.a1 .hm-word{color:var(--pu)}
 .hm-act.a2 p,.hm-act.a3 p{color:var(--hm-ink)}
-.hm-act p{font-size:clamp(17px,4.6vw,24px);font-weight:700;max-width:30ch;margin:14px 0 0}
+.hm-act p{font-size:clamp(16px,4.4vw,20px);line-height:1.8;font-weight:700;max-width:30ch;margin:18px 0 0;text-align:right}
 .hm-act::after{content:"";position:absolute;width:56vw;max-width:420px;aspect-ratio:1;border-radius:50%;border:3px solid currentColor;opacity:.22;inset-inline-start:-18vw;bottom:-14vw;transform:translateY(calc((var(--p,.5) - .5) * -90px))}
 /* ٤ */
 .s4{background:var(--lv);min-height:92svh;display:flex;flex-direction:column;justify-content:center}
 .hm-q{position:absolute;inset-inline-end:6vw;top:0;font-weight:800;font-size:clamp(240px,68vw,560px);line-height:.9;color:var(--pu);transform:rotate(calc((var(--p,.5) - .5) * 24deg));z-index:0;pointer-events:none}
-.s4 .hm-h2{position:relative;z-index:2;color:#1E2E5C;background:#F4C44E;width:fit-content;padding:4px 14px 8px;border-radius:14px;margin-top:24vh;text-shadow:0 0 0 #0000}
+.s4 .hm-h2{position:relative;z-index:2;color:#1E2E5C;background:#F4C44E;width:fit-content;padding:10px 20px 14px;border-radius:20px;margin-top:24vh;text-shadow:0 0 0 #0000}
 .hm-orbit{position:relative;z-index:1;width:min(46vw,260px);margin-top:26px;transform:rotate(calc(var(--p,.5) * 140deg))}
 .hm-artslot{margin:24px 0 0;position:relative;z-index:2}.hm-artslot.empty{display:none}
 .hm-artslot img{width:min(100%,360px);aspect-ratio:4/5;object-fit:cover;border-radius:26px;display:block;box-shadow:0 14px 0 var(--pu)}
@@ -1400,9 +1400,9 @@ body.guest-on .mp-wh{top:36px}
 .hm.js .cf.rv.in{transform:none}
 .hm .cf.c1.in{transform:rotate(-2deg)}.hm .cf.c2.in{transform:rotate(2.5deg)}.hm .cf.c3.in{transform:rotate(-1.5deg)}
 /* ٦ */
-.s6{background:var(--mint-pastel);color:#1E2E5C;padding-block:64px;display:flex;flex-direction:column;gap:26px}
-.vb .vw{display:block;font-weight:800;font-size:clamp(70px,24vw,190px);line-height:1.1}
-.vb p{margin:2px 0 0;font-size:clamp(16px,4.4vw,22px);font-weight:600;max-width:28ch;opacity:1;color:var(--hm-ink)}
+.s6{background:var(--mint-pastel);color:#1E2E5C;padding-block:64px;display:flex;flex-direction:column;gap:38px}
+.vb .vw{display:block;font-weight:800;font-size:clamp(52px,16vw,150px);line-height:1.15}
+.vb p{margin:8px 0 0;font-size:clamp(16px,4.4vw,22px);line-height:1.75;font-weight:600;max-width:28ch;opacity:1;color:var(--hm-ink)}
 .vb.v1 .vw{color:var(--hm-ink)}.vb.v2{text-align:left}.vb.v2 p{margin-inline-start:auto}.vb.v2 .vw{color:#1E2E5C}.vb.v3 .vw{color:var(--hm-ink)}.vb.v4{text-align:left}.vb.v4 p{margin-inline-start:auto}.vb.v4 .vw{color:#1E2E5C;-webkit-text-stroke:0}
 .vb.v2,.vb.v4{direction:rtl}.vb.v2 .vw,.vb.v4 .vw{text-align:left}.vb.v2 p,.vb.v4 p{text-align:left}
 /* ٧ */
@@ -1498,6 +1498,8 @@ body.guest-on .mp-wh{top:36px}
 /* iPad / الشاشات المتوسطة: لا تغطية بين الرسوم والنصوص، والاستفهام أقرب للعنوان */
 .s4{padding-top:8vh}
 .hm-q{top:12%}
+/* الجوال والآيباد العمودي: علامة الاستفهام فوق الشارة مباشرة ككتلة واحدة */
+@media(max-width:899px){.hm-q{position:relative;top:auto;inset-inline-end:auto;align-self:flex-end;margin:0 0 -.16em;margin-inline-end:4vw}.s4 .hm-h2{margin-top:0}}
 .hm-artslot[data-art=newton]{margin:22px 0 0;transform:translateX(calc((var(--p,.5) - .5) * -10vw))}
 @media(min-width:900px){
   .s4{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:4vw;padding-top:60px;min-height:84vh}
@@ -1516,7 +1518,8 @@ body.guest-on .mp-wh{top:36px}
 .s1 .hm-h1{padding-inline-start:clamp(20px,9vw,170px)}
 .s1 .hm-h1 .a{font-size:clamp(30px,9vw,76px);font-weight:800}
 .s1 .hm-h1 .c{font-size:clamp(70px,22vw,210px)}
-.s1 .hm-cta{margin-top:26px}
+.s1 .hm-cta{margin-top:clamp(18px,3.4vh,30px)}
+.s1 .hm-cta .hm-btn{width:fit-content;padding-inline:30px}
 .hm-by{display:flex;flex-direction:column;gap:2px;margin:0 0 clamp(18px,4vh,36px);padding-inline-start:12px;border-inline-start:4px solid var(--ye);opacity:1}
 .hm-by b{font-weight:800;font-size:clamp(18px,5vw,26px);color:var(--ye)}
 .hm-by span{font-weight:700;font-size:clamp(14px,3.8vw,19px);color:#fff}
